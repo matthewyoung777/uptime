@@ -575,6 +575,7 @@ const prevDay=k=>{const[y,m,d]=k.split("-").map(Number);return dk(new Date(y,m-1
 const pick=(r,arr,n)=>{const a=arr.slice(),o=[];while(o.length<n&&a.length){o.push(a.splice(Math.floor(r()*a.length),1)[0])}return o};
 const shuf=(r,arr)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const BASE=dayNo("2026-12-15"),numFor=k=>dayNo(k)-BASE+1;
+const sj=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,q)=>(o[q]=v[q],o),{}):v);
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- data ---------- */
@@ -652,7 +653,7 @@ function record(g,obj){T.res[g]=obj;saveT();pushScores();renderAll();const x=xpO
 async function pushScores(){
   const mineD=scores[me]?.d||{},cur=mineD[today]||{},merged={...cur,...T.res};
   if(!db){scores[me]={d:{...mineD,[today]:merged}};return}
-  if(!freshS||JSON.stringify(cur)===JSON.stringify(merged))return;
+  if(!freshS||sj(cur)===sj(merged))return;
   const d=prune({...mineD});d[today]=merged;
   try{await db.doc("scores/"+me).set({d})}catch(e){setStatus("Couldn't save your score. Check your connection and try again.")}
 }
@@ -1092,17 +1093,17 @@ async function sbInit(){if(!window.supabase||!window.supabase.createClient)retur
   PLAYER=await sbIdentity();
   const cols={notes:new Map(),votes:new Map(),scores:new Map()},subs={notes:[],votes:[],scores:[]},nameCache={};
   const emit=c=>{const snap={docs:[...cols[c]].map(([id,data])=>({id,data:()=>data})),metadata:{fromCache:false}};for(const s of subs[c])try{s.cb(snap)}catch(e){console.error(e)}};
-  async function load(c){const{data,error}=await SB.from("docs").select("id,data").eq("collection",c);if(error)throw error;cols[c]=new Map(data.map(r=>[r.id,r.data]));emit(c)}
+  const sig={};async function load(c){const{data,error}=await SB.from("docs").select("id,data").eq("collection",c);if(error)throw error;const m=new Map(data.map(r=>[r.id,r.data])),g=sj([...m].sort((x,y)=>x[0]<y[0]?-1:1));if(sig[c]===g&&loaded[c])return;sig[c]=g;loaded[c]=1;cols[c]=m;emit(c)}const loaded={};
   const refreshAll=()=>Promise.all(Object.keys(cols).filter(c=>subs[c].length).map(c=>load(c).catch(()=>{})));
   SB.channel("uptime-docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{const row=p.eventType==="DELETE"?p.old:p.new;const c=row&&row.collection;if(!cols[c])return;
-    if(p.eventType==="DELETE")cols[c].delete(row.id);else cols[c].set(row.id,row.data);emit(c)})
+    if(p.eventType==="DELETE"){if(!cols[c].has(row.id))return;cols[c].delete(row.id)}else{if(cols[c].has(row.id)&&sj(cols[c].get(row.id))===sj(row.data))return;cols[c].set(row.id,row.data)}sig[c]=null;emit(c)})
     .on("postgres_changes",{event:"*",schema:"public",table:"players"},p=>{const r=p.new;if(r&&r.id){nameCache[r.id]=r.name;renderBoard();renderPost()}}).subscribe();
   setInterval(refreshAll,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAll()});
   const parse=path=>{const[c,id]=path.split("/");return{c,id}};
   const db={collection:c=>({onSnapshot(cb,err){subs[c].push({cb});load(c).catch(e=>{if(err)err(e)});return()=>{subs[c]=subs[c].filter(s=>s.cb!==cb)}}}),
     doc:path=>{const{c,id}=parse(path);return{
-      async set(data){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("save_doc",{p_id:PLAYER.id,p_token:PLAYER.token,p_collection:c,p_data:data});if(error)throw error;cols[c].set(id,data);emit(c)},
-      async delete(){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("delete_doc",{p_id:PLAYER.id,p_token:PLAYER.token,p_collection:c});if(error)throw error;cols[c].delete(id);emit(c)}}}};
+      async set(data){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("save_doc",{p_id:PLAYER.id,p_token:PLAYER.token,p_collection:c,p_data:data});if(error)throw error;cols[c].set(id,data);sig[c]=null;emit(c)},
+      async delete(){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("delete_doc",{p_id:PLAYER.id,p_token:PLAYER.token,p_collection:c});if(error)throw error;cols[c].delete(id);sig[c]=null;emit(c)}}}};
   const user={id:async()=>PLAYER.id,me:async()=>({id:PLAYER.id,name:PLAYER.name}),
     async profiles(ids){const need=ids.filter(i=>!(i in nameCache));if(need.length){const{data}=await SB.from("players").select("id,name").in("id",need);for(const r of data||[])nameCache[r.id]=r.name}
       const o={};for(const i of ids)o[i]={name:nameCache[i]||""};return o}};
