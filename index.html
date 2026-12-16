@@ -578,9 +578,10 @@ header{position:relative}.scene .snav svg{position:static;inset:auto;width:18px;
 .nm form{width:min(440px,100%);background:var(--bg2);border:1px solid #2e5072;border-radius:18px;padding:24px;box-shadow:0 30px 60px -20px #000}
 .nm h2{font-size:28px;color:var(--cy)}.nm p{color:var(--mute);margin:8px 0 16px}
 .nm input{width:100%;min-height:52px;font:600 20px Rubik,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid var(--cy);background:#06111c;color:var(--ink)}
-.nm .err{color:var(--acc);min-height:22px;font-size:14px;margin-top:6px}.nm .row2{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.nm .err{color:var(--acc);min-height:22px;font-size:14px;margin-top:6px}.nm .err.good{color:#5ee0a0}.nm label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}#authModal input{font-size:17px;min-height:46px}.nm .lnk{background:none;border:0;color:var(--cy);font:inherit;font-size:14px;cursor:pointer;padding:6px 0;text-decoration:underline}.nm .lnks{display:flex;justify-content:space-between;gap:10px}.nm [hidden]{display:none}.setpop .acct{border-top:1px solid #2e5072;margin-top:12px;padding-top:12px;display:grid;gap:8px}.setpop .acct p{margin:0;color:var(--mute);font-size:13px}.setpop .acct .row{margin:0}.nm .row2{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 </style>
 <div class="nm" id="nameModal" hidden role="dialog" aria-modal="true" aria-labelledby="nmTitle"><form id="nmForm"><h2 id="nmTitle">Welcome to Uptime</h2><p id="nmSub"></p><input id="nmIn" maxlength="24" autocomplete="nickname" aria-label="Your name" placeholder="Your name"><div class="err" id="nmErr"></div><div class="row2"><button class="btn" type="button" id="nmCancel">Cancel</button><button class="btn go">Clock in</button></div></form></div>
+<div class="nm" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="auTitle"><form id="auForm" novalidate><h2 id="auTitle">Create your account</h2><p id="auSub"></p><label for="auEmail" id="auEmailL">Email</label><input id="auEmail" type="email" autocomplete="username" placeholder="you@company.com"><label for="auPass">Password</label><input id="auPass" type="password" autocomplete="new-password"><div class="err" id="auErr" role="alert"></div><div class="lnks"><button class="lnk" type="button" id="auAlt">I already have an account</button><button class="lnk" type="button" id="auForgot" hidden>Forgot password?</button></div><div class="row2"><button class="btn" type="button" id="auLater">Later</button><button class="btn go" id="auGo">Create account</button></div></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -1127,11 +1128,64 @@ function askName(title,sub,initial){return new Promise(res=>{const m=$("#nameMod
   const done=v=>{m.hidden=true;$("#nmForm").onsubmit=null;$("#nmCancel").onclick=null;res(v)};
   $("#nmForm").onsubmit=e=>{e.preventDefault();const v=$("#nmIn").value.trim();if(!v||v.length>24){$("#nmErr").textContent="Use 1 to 24 characters.";return}done(v)};
   $("#nmCancel").onclick=()=>done(null)})}
-async function sbIdentity(){let p=ls.get(PKEY);if(p&&p.id&&p.token)return p;
-  for(;;){const name=await askName("Welcome to Uptime","What should your coworkers call you? This name shows on the Board and with your Debug tags.","");
-    try{const{data,error}=await SB.rpc("register_player",{p_name:name});if(error)throw error;p={id:data.id,token:data.token,name};ls.set(PKEY,p);return p}catch(e){toast("Couldn't sign you up","Check your connection and try again.")}}}
+/* ---------- accounts ---------- */
+let ACCT=null;const NUDGE="uptime_acct_nudge",MSG="uptime_acct_msg";
+const note=(t,b)=>{ls.set(MSG,[t,b]);setTimeout(flushNote,1500)};
+function flushNote(){const m=ls.get(MSG);if(!m)return;try{localStorage.removeItem(MSG)}catch(e){}toast(m[0],m[1])}
+function authModal(opts){return new Promise(res=>{const m=$("#authModal");let mode=opts.mode||"signup";m.hidden=false;
+  const set=()=>{const su=mode==="signup",lo=mode==="login",rp=mode==="reset";
+    $("#auTitle").textContent=opts.title?.[mode]||(su?"Create your account":lo?"Log in":"Choose a new password");
+    $("#auSub").textContent=opts.sub?.[mode]||(su?"Use your email and a password so you can play from any device.":lo?"Welcome back. Log in to pick up where you left off.":"Enter a new password for your account.");
+    $("#auEmail").hidden=rp;$("#auEmailL").hidden=rp;$("#auPass").autocomplete=lo?"current-password":"new-password";$("#auPass").placeholder=lo?"Password":"At least 8 characters";
+    $("#auGo").textContent=su?"Create account":lo?"Log in":"Save password";$("#auAlt").hidden=rp;$("#auAlt").textContent=su?"I already have an account":"I need to create an account";
+    $("#auForgot").hidden=!lo;$("#auLater").hidden=!opts.canSkip;$("#auErr").textContent="";$("#auErr").className="err";
+    setTimeout(()=>(rp?$("#auPass"):$("#auEmail")).focus(),50)};
+  set();const err=(t,good)=>{$("#auErr").textContent=t;$("#auErr").className=good?"err good":"err"};
+  const done=v=>{m.hidden=true;$("#auPass").value="";$("#auForm").onsubmit=$("#auAlt").onclick=$("#auLater").onclick=$("#auForgot").onclick=null;res(v)};
+  $("#auAlt").onclick=()=>{mode=mode==="signup"?"login":"signup";set()};
+  $("#auLater").onclick=()=>done(null);
+  $("#auForgot").onclick=async()=>{const email=$("#auEmail").value.trim();if(!email)return err("Type your email first, then click Forgot password.");
+    const{error}=await SB.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    err(error?"Couldn't send the reset email: "+error.message:"If that email has an account, a reset link is on its way.",!error)};
+  $("#auForm").onsubmit=async e=>{e.preventDefault();const email=$("#auEmail").value.trim(),password=$("#auPass").value,go=$("#auGo");
+    if(mode!=="reset"&&!/^\S+@\S+\.\S+$/.test(email))return err("Enter a valid email address.");
+    if(password.length<(mode==="login"?1:8))return err(mode==="login"?"Enter your password.":"Use at least 8 characters.");
+    go.disabled=true;try{
+      if(mode==="reset"){const{error}=await SB.auth.updateUser({password});if(error)throw error;return done("ok")}
+      if(mode==="login"){const{error}=await SB.auth.signInWithPassword({email,password});if(error)throw error;return done("ok")}
+      const{data,error}=await SB.auth.signUp({email,password});if(error)throw error;
+      if(!data.session){mode="login";set();return err("Check your email for a confirmation link, then log in here.",true)}
+      done("ok")
+    }catch(x){const t=String(x?.message||x);err(/already registered|already been registered|exists/i.test(t)?"That email already has an account. Log in instead.":/invalid login/i.test(t)?"Wrong email or password.":/rate limit/i.test(t)?"Too many attempts. Wait a few minutes and try again.":t)}
+    finally{go.disabled=false}}})}
+/* find or make the player for the signed-in account; brings this device's progress along when it can */
+async function sbClaim(){const legacy=ls.get(PKEY);
+  const r=await SB.rpc("my_player");if(r.error)throw r.error;
+  if(r.data&&r.data.id){const p={id:r.data.id,name:r.data.name,token:legacy&&legacy.id===r.data.id?legacy.token:null};
+    if(legacy&&legacy.token&&legacy.id!==p.id){ls.set("uptime_device_player_backup",legacy);note("Playing as "+p.name,`This device had separate progress as ${legacy.name}. Your account's progress is used here now.`)}
+    ls.set(PKEY,p);return p}
+  if(legacy&&legacy.token){const l=await SB.rpc("link_my_account",{p_id:legacy.id,p_token:legacy.token});
+    if(!l.error){const p={id:l.data.id,name:l.data.name,token:legacy.token};ls.set(PKEY,p);note("Progress saved to your account",`Your XP, badges and scores as ${p.name} now follow you to any device.`);return p}}
+  for(;;){const name=await askName("Welcome to Uptime","What should your coworkers call you? This name shows on the Board and with your Ransomware notes.","");
+    const c=await SB.rpc("create_my_player",{p_name:name});if(!c.error){const p={id:c.data.id,name:c.data.name,token:null};ls.set(PKEY,p);return p}
+    toast("Couldn't set up your player","Check your connection and try again.")}}
+async function sbIdentity(){const recovering=/type=recovery/.test(location.hash);
+  let{data:{session}}=await SB.auth.getSession();
+  if(recovering&&session){await authModal({mode:"reset"});history.replaceState(null,"",location.pathname+location.search);toast("Password updated","You're logged in.")}
+  const legacy=ls.get(PKEY);
+  if(!session&&legacy&&legacy.token)return legacy;      /* old device key: keep playing, nudge to make an account */
+  while(!session){await authModal({mode:legacy?"login":"signup",canSkip:false});({data:{session}}=await SB.auth.getSession())}
+  ACCT=session.user;
+  try{return await sbClaim()}catch(e){if(legacy)return legacy;throw e}}
+async function sbAccount(mode){const before=PLAYER?.id;const v=await authModal({mode:mode||"signup",canSkip:true,
+    title:{signup:"Save your progress"},sub:{signup:"Create an account to play on any device. Everything you've earned so far comes with you."}});
+  if(v!=="ok")return;const{data:{session}}=await SB.auth.getSession();if(!session)return;ACCT=session.user;
+  try{PLAYER=await sbClaim()}catch(e){return toast("Couldn't reach your account","Reload and try again.")}
+  if(PLAYER.id!==before){location.reload();return}sbChip()}
+async function sbSignOut(){await SB.auth.signOut().catch(()=>{});try{localStorage.removeItem(PKEY);localStorage.removeItem(NUDGE)}catch(e){}location.reload()}
+function sbNudge(){flushNote();if(ACCT||!PLAYER?.token)return;if(ls.get(NUDGE)===today)return;ls.set(NUDGE,today);setTimeout(()=>sbAccount("signup"),900)}
 async function sbInit(){if(!window.supabase||!window.supabase.createClient)return null;
-  SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"uptime_auth"}});
   PLAYER=await sbIdentity();
   const cols={notes:new Map(),votes:new Map(),scores:new Map()},subs={notes:[],votes:[],scores:[]},nameCache={};
   const emit=c=>{const snap={docs:[...cols[c]].map(([id,data])=>({id,data:()=>data})),metadata:{fromCache:false}};for(const s of subs[c])try{s.cb(snap)}catch(e){console.error(e)}};
@@ -1144,14 +1198,14 @@ async function sbInit(){if(!window.supabase||!window.supabase.createClient)retur
   const parse=path=>{const[c,id]=path.split("/");return{c,id}};
   const db={collection:c=>({onSnapshot(cb,err){subs[c].push({cb});load(c).catch(e=>{if(err)err(e)});return()=>{subs[c]=subs[c].filter(s=>s.cb!==cb)}}}),
     doc:path=>{const{c,id}=parse(path);return{
-      async set(data){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("save_doc",{p_id:PLAYER.id,p_token:PLAYER.token,p_collection:c,p_data:data});if(error)throw error;cols[c].set(id,data);sig[c]=null;emit(c)},
-      async delete(){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("delete_doc",{p_id:PLAYER.id,p_token:PLAYER.token,p_collection:c});if(error)throw error;cols[c].delete(id);sig[c]=null;emit(c)}}}};
+      async set(data){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("save_doc",{p_id:PLAYER.id,p_token:PLAYER.token||null,p_collection:c,p_data:data});if(error)throw error;cols[c].set(id,data);sig[c]=null;emit(c)},
+      async delete(){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("delete_doc",{p_id:PLAYER.id,p_token:PLAYER.token||null,p_collection:c});if(error)throw error;cols[c].delete(id);sig[c]=null;emit(c)}}}};
   const user={id:async()=>PLAYER.id,me:async()=>({id:PLAYER.id,name:PLAYER.name}),
     async profiles(ids){const need=ids.filter(i=>!(i in nameCache));if(need.length){const{data}=await SB.from("players").select("id,name").in("id",need);for(const r of data||[])nameCache[r.id]=r.name}
       const o={};for(const i of ids)o[i]={name:nameCache[i]||""};return o}};
   return{db,user}}
-async function sbRename(){if(!SB||!PLAYER)return;const n=await askName("Change your name","This is how you show up on the Board and in Debug.",PLAYER.name);if(!n||n===PLAYER.name)return;
-  const{error}=await SB.rpc("rename_player",{p_id:PLAYER.id,p_token:PLAYER.token,p_name:n});if(error)return toast("Couldn't change your name","Try again in a moment.");
+async function sbRename(){if(!SB||!PLAYER)return;const n=await askName("Change your name","This is how you show up on the Board and in Ransomware.",PLAYER.name);if(!n||n===PLAYER.name)return;
+  const{error}=await SB.rpc("rename_player",{p_id:PLAYER.id,p_token:PLAYER.token||null,p_name:n});if(error)return toast("Couldn't change your name","Try again in a moment.");
   PLAYER.name=n;ls.set(PKEY,PLAYER);$("#meName").textContent=n;sbChip();toast("Name updated",`You're now ${n}.`)}
 
 function sbChip(){let g=$("#setBtn");if(!g){const nav=$(".sitenav");if(!nav)return;
@@ -1159,13 +1213,16 @@ function sbChip(){let g=$("#setBtn");if(!g){const nav=$(".sitenav");if(!nav)retu
     g.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
     nav.appendChild(g);
     const p=document.createElement("div");p.id="setPop";p.className="setpop";p.hidden=true;p.setAttribute("role","dialog");p.setAttribute("aria-label","Settings");
-    p.innerHTML='<h4>Settings</h4><div class="row"><span>Playing as</span><b id="setName"></b></div><button class="btn" type="button" id="setRename">Change name</button>';
+    p.innerHTML='<h4>Settings</h4><div class="row"><span>Playing as</span><b id="setName"></b></div><button class="btn" type="button" id="setRename">Change name</button><div class="acct" id="setAcct"></div>';
     document.querySelector("header").appendChild(p);
     g.addEventListener("click",e=>{e.stopPropagation();p.hidden=!p.hidden;g.setAttribute("aria-expanded",String(!p.hidden))});
     $("#setRename").addEventListener("click",()=>{p.hidden=true;g.setAttribute("aria-expanded","false");sbRename()});
+    $("#setAcct").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;p.hidden=true;g.setAttribute("aria-expanded","false");if(b.dataset.a==="out")sbSignOut();else sbAccount(b.dataset.a)});
     document.addEventListener("click",e=>{if(!p.hidden&&!e.target.closest("#setPop,#setBtn")){p.hidden=true;g.setAttribute("aria-expanded","false")}});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!p.hidden){p.hidden=true;g.setAttribute("aria-expanded","false");g.focus()}})}
-  $("#setName").textContent=PLAYER?.name||""}
+  $("#setName").textContent=PLAYER?.name||"";
+  $("#setAcct").innerHTML=ACCT?`<div class="row"><span>Account</span><b>${esc(ACCT.email||"")}</b></div><button class="btn" type="button" data-a="out">Log out</button>`
+    :`<p>Your progress is only saved on this device.</p><button class="btn go" type="button" data-a="signup">Save progress to an account</button><button class="btn" type="button" data-a="login">Log in</button>`}
 $("#renameBtn").addEventListener("click",sbRename);
 /* ---------- boot ---------- */
 loadT();loadDraft();renderAll();
@@ -1174,7 +1231,7 @@ setTimeout(()=>loadDict(),1500);
 (async()=>{
   const timer=setTimeout(()=>setStatus("Couldn't reach the shared cluster, so you're playing solo. Reload to try again."),10000);
   try{
-    clearTimeout(timer);const be=await sbInit();db=be?.db||null;user=be?.user||null;if(PLAYER){$("#meName").textContent=PLAYER.name;sbChip()}
+    clearTimeout(timer);const be=await sbInit();db=be?.db||null;user=be?.user||null;if(PLAYER){$("#meName").textContent=PLAYER.name;sbChip();sbNudge()}
     if(!db){setStatus("Solo mode: couldn't load the team server. Check your connection and reload.");return}
     if(user){try{me=await user.id()||me}catch(e){}}
     loadT();loadDraft();renderAll();

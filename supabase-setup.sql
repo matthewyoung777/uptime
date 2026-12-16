@@ -50,3 +50,14 @@ grant execute on function public.save_doc(uuid, text, text, jsonb) to anon, auth
 grant execute on function public.delete_doc(uuid, text, text) to anon, authenticated;
 alter publication supabase_realtime add table public.docs;
 alter publication supabase_realtime add table public.players;
+
+-- ===== Accounts (Dec 16) =====
+alter table public.players add column if not exists auth_id uuid unique references auth.users(id) on delete set null;
+create or replace function public.uptime_check(p_id uuid, p_token text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.players where id = p_id and (
+    (p_token is not null and token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex'))
+    or (auth.uid() is not null and auth_id = auth.uid())));
+$$;
+-- my_player(), link_my_account(p_id, p_token), create_my_player(p_name): see migration "uptime_accounts"
+revoke execute on function public.register_player(text) from public, anon, authenticated;
