@@ -22,6 +22,7 @@ button{font:inherit;cursor:pointer}button:focus-visible,.sc:focus-visible,input:
 .wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px)}
 h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.desk.sent{grid-template-columns:1fr}.desk.sent .bin{display:none}.desk.sent #note .sc{cursor:default}
 </style>
 </head>
 <body>
@@ -999,36 +1000,39 @@ function handTiles(){const s=draft.swaps,r=rng(me+"|"+today+"|"+s),r2=rng(me+"|"
 function loadDraft(){const d=ls.get(dKey);draft=(d&&d.date===today&&d.me===me)?d:{date:today,me,swaps:0,wild:0,note:[]};draft.wild=draft.wild||0;
   const sub=notes[me]?.d?.[today];if(!draft.note.length&&sub)draft.note=sub.w.map((w,i)=>({id:"x-"+i,w}))}
 const saveDraft=()=>ls.set(dKey,draft);
-function renderWrite(){
+const wLocked=()=>!!notes[me]?.d?.[today];
+function renderWrite(){const lk=wLocked();$("#dv-write .bin").hidden=lk;$("#clear").hidden=lk;$("#dv-write .desk").classList.toggle("sent",lk);if(lk){pickI=null;$("#wcForm").hidden=true}
   $("#tk").textContent=ticketFor(today);$("#pdate").textContent=GEN(today)?"Today's ransom demand · answer it with labels from your bin":`${hostFor(today)} is headed to debug: ${symFor(today)}`;$("#ptext").textContent=promptFor(today);$("#host").textContent=hostFor(today);
   const used=new Set(draft.note.map(t=>t.id)),hand=handTiles().filter(t=>!used.has(t.id)),g=P.gold?"gold":"",wl=P.wild-draft.wild;
   $("#hand").innerHTML=(wl>0?`<button class="wc" id="wcBtn" type="button">+ Blank label (${wl} left)</button>`:"")+(hand.map(t=>scrap(t.w,t.id+today,`role="button" tabindex="0" data-id="${esc(t.id)}" data-w="${esc(t.w)}"`,g)).join("")||'<div class="empty">Bin empty!</div>');
+  if(lk){const sw=notes[me].d[today].w;$("#note").innerHTML=sw.map((w,i)=>scrap(w,"x-"+i+today,"",g)).join("")}else
   $("#note").innerHTML=draft.note.length?draft.note.map((t,i)=>scrap(t.w,t.id+today,`role="button" tabindex="0" draggable="true" data-i="${i}" aria-pressed="${pickI===i}" aria-label="${esc(t.w)}, tap to move or remove"`,g+(t.wild?" wild":"")+(pickI===i?" pick":""))).join(""):'<div class="empty">This note is blank.<br>Pick labels from your bin to write your answer.</div>';
   if(pickI!==null&&pickI>=draft.note.length)pickI=null;
-  $("#nmove").innerHTML=pickI===null?"":`<button class="btn" type="button" data-mv="-1" ${pickI===0?"disabled":""}>◀ Move</button><button class="btn" type="button" data-mv="1" ${pickI===draft.note.length-1?"disabled":""}>Move ▶</button><button class="btn" type="button" data-mv="x">Remove</button>`;
-  $("#cnt").textContent=draft.note.length+" label"+(draft.note.length===1?"":"s");
+  $("#nmove").innerHTML=lk||pickI===null?"":`<button class="btn" type="button" data-mv="-1" ${pickI===0?"disabled":""}>◀ Move</button><button class="btn" type="button" data-mv="1" ${pickI===draft.note.length-1?"disabled":""}>Move ▶</button><button class="btn" type="button" data-mv="x">Remove</button>`;
+  $("#cnt").textContent=lk?"Locked in":draft.note.length+" label"+(draft.note.length===1?"":"s");
   const left=P.swaps-draft.swaps;$("#swap").textContent=left>0?`Swap bin (${left} left)`:"No swaps left";$("#swap").disabled=left<=0;
-  const sub=notes[me]?.d?.[today],same=sub&&sub.w.join(" ")===draft.note.map(t=>t.w).join(" ");
-  $("#submit").textContent=sub?(same?"Sent ✓":"Resend note"):"Send note";$("#submit").disabled=!draft.note.length||same||(db&&!freshN);
-  $("#doneMsg").innerHTML=sub?`<div class="done"><i></i><span>Your note has been delivered. You can change it until midnight, so go vote on everyone else's.</span></div>`:"";
+  const sub=notes[me]?.d?.[today];
+  $("#submit").textContent=sub?"Sent ✓":"Send note";$("#submit").disabled=!!sub||!draft.note.length||(db&&!freshN);
+  $("#doneMsg").innerHTML=sub?`<div class="done"><i></i><span>Your note has been delivered and is locked in for today. <button class="btn go" type="button" data-dv="vote">Vote on everyone else's</button></span></div>`:"";
 }
-$("#hand").addEventListener("click",e=>{if(e.target.closest("#wcBtn")){$("#wcForm").hidden=false;$("#wcIn").value="";$("#wcIn").focus();return}const s=e.target.closest(".sc");if(!s)return;draft.note.push({id:s.dataset.id,w:s.dataset.w});pickI=null;saveDraft();renderWrite()});
-$("#note").addEventListener("click",e=>{const s=e.target.closest(".sc");if(!s)return;const i=+s.dataset.i;pickI=pickI===i?null:i;renderWrite()});
-$("#nmove").addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(!b||pickI===null)return;const m=b.dataset.mv;
+$("#hand").addEventListener("click",e=>{if(wLocked())return;if(e.target.closest("#wcBtn")){$("#wcForm").hidden=false;$("#wcIn").value="";$("#wcIn").focus();return}const s=e.target.closest(".sc");if(!s)return;draft.note.push({id:s.dataset.id,w:s.dataset.w});pickI=null;saveDraft();renderWrite()});
+$("#note").addEventListener("click",e=>{if(wLocked())return;const s=e.target.closest(".sc");if(!s)return;const i=+s.dataset.i;pickI=pickI===i?null:i;renderWrite()});
+$("#nmove").addEventListener("click",e=>{if(wLocked())return;const b=e.target.closest("[data-mv]");if(!b||pickI===null)return;const m=b.dataset.mv;
   if(m==="x"){draft.note.splice(pickI,1);pickI=null}else{const to=pickI+(+m);if(to<0||to>=draft.note.length)return;const[t]=draft.note.splice(pickI,1);draft.note.splice(to,0,t);pickI=to}saveDraft();renderWrite()});
 for(const el of[$("#hand"),$("#note")])el.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("sc")){e.preventDefault();e.target.click()}});
 let dragI=null;
-$("#note").addEventListener("dragstart",e=>{const s=e.target.closest(".sc");if(!s)return;dragI=+s.dataset.i;s.classList.add("drag");e.dataTransfer.effectAllowed="move"});
+$("#note").addEventListener("dragstart",e=>{if(wLocked())return;const s=e.target.closest(".sc");if(!s)return;dragI=+s.dataset.i;s.classList.add("drag");e.dataTransfer.effectAllowed="move"});
 $("#note").addEventListener("dragover",e=>{if(dragI!==null)e.preventDefault()});
 $("#note").addEventListener("drop",e=>{e.preventDefault();if(dragI===null)return;const s=e.target.closest(".sc"),to=s?+s.dataset.i:draft.note.length-1;const[t]=draft.note.splice(dragI,1);draft.note.splice(to,0,t);dragI=null;pickI=null;saveDraft();renderWrite()});
 $("#note").addEventListener("dragend",()=>{dragI=null;renderWrite()});
-$("#clear").addEventListener("click",()=>{draft.note=[];pickI=null;saveDraft();renderWrite()});
-$("#swap").addEventListener("click",()=>{if(draft.swaps>=P.swaps)return;draft.swaps++;saveDraft();renderWrite()});
+$("#clear").addEventListener("click",()=>{if(wLocked())return;draft.note=[];pickI=null;saveDraft();renderWrite()});
+$("#swap").addEventListener("click",()=>{if(wLocked())return;if(draft.swaps>=P.swaps)return;draft.swaps++;saveDraft();renderWrite()});
 $("#wcX").addEventListener("click",()=>{$("#wcForm").hidden=true});
-$("#wcForm").addEventListener("submit",e=>{e.preventDefault();const w=$("#wcIn").value.trim().replace(/[^\p{L}\p{N}'!?\-]/gu,"").slice(0,16);if(!w||draft.wild>=P.wild)return;draft.note.push({id:"w-"+draft.wild,w,wild:true});draft.wild++;$("#wcForm").hidden=true;saveDraft();renderWrite()});
-$("#submit").addEventListener("click",async()=>{const entry={w:draft.note.map(t=>t.w),t:Date.now()},d=prune({...(notes[me]?.d||{})});d[today]=entry;
-  if(!db){notes[me]={d};renderAll();return}if(!freshN)return;$("#submit").disabled=true;$("#submit").textContent="Sending…";
-  try{await db.doc("notes/"+me).set({d})}catch(err){setStatus("Send failed. Check your connection and try again.");renderWrite()}});
+$("#wcForm").addEventListener("submit",e=>{e.preventDefault();if(wLocked())return;const w=$("#wcIn").value.trim().replace(/[^\p{L}\p{N}'!?\-]/gu,"").slice(0,16);if(!w||draft.wild>=P.wild)return;draft.note.push({id:"w-"+draft.wild,w,wild:true});draft.wild++;$("#wcForm").hidden=true;saveDraft();renderWrite()});
+$("#submit").addEventListener("click",async()=>{if(wLocked())return;const entry={w:draft.note.map(t=>t.w),t:Date.now()},d=prune({...(notes[me]?.d||{})});d[today]=entry;
+  const toVote=()=>{notes[me]={...(notes[me]||{}),d};showDv("vote");renderAll();$(".subnav").scrollIntoView({block:"nearest",behavior:"smooth"})};
+  if(!db){toVote();return}if(!freshN)return;$("#submit").disabled=true;$("#submit").textContent="Sending…";
+  try{await db.doc("notes/"+me).set({d});toVote()}catch(err){setStatus("Send failed. Check your connection and try again.");renderWrite()}});
 async function castVote(target){const d=prune({...(votes[me]?.d||{})}),t0=votes[me]?.t||{},t={};if(d[today]===target)delete d[today];else d[today]=target;
   for(const k of Object.keys(d))if(t0[k])t[k]=t0[k];if(d[today])t[today]=Date.now();
   if(!db){votes[me]={d,t};renderAll();return}try{await db.doc("votes/"+me).set({d,t})}catch(err){setStatus("Couldn't save your vote. Check your connection and try again.")}}
