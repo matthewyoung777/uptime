@@ -36,6 +36,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
 .brand p{margin:4px 0 0;color:var(--mute);font-size:15px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:14px 0 0}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
+body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 .sitenav{position:absolute;top:14px;right:max(4vw,14px);z-index:2;display:flex;gap:2px;padding:4px;border-radius:999px;background:#071420d9;border:1px solid var(--line);backdrop-filter:blur(4px)}
 .snav{border:0;background:transparent;color:var(--mute);padding:8px 18px;min-height:40px;border-radius:999px;font:600 15px Rubik,sans-serif;cursor:pointer}
 .snav:hover{color:var(--ink)}.snav[aria-selected=true]{background:var(--cy);color:#04202a}
@@ -707,7 +708,7 @@ const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Full shift",
 let my=stats(me),P=perks(0);
 
 /* ---------- nav ---------- */
-function show(v){if(view==="oh"&&v!=="oh")ohPause();if(view==="tc"&&v!=="tc")tcPause();if(v==="bonus"||v==="tc")loadDict();view=v;const vv=v==="pr"||v==="ps"?"pl":v;if(vv==="pl")setMode(v);for(const t of $$(".tab,.snav"))t.setAttribute("aria-selected",t.dataset.v===v);for(const s of $$(".view"))s.hidden=s.id!=="v-"+vv;window.scrollTo({top:0})}
+function show(v){document.body.classList.toggle("ingame",!["shift","board","career"].includes(v));if(view==="oh"&&v!=="oh")ohPause();if(view==="tc"&&v!=="tc")tcPause();if(v==="bonus"||v==="tc")loadDict();view=v;const vv=v==="pr"||v==="ps"?"pl":v;if(vv==="pl")setMode(v);for(const t of $$(".tab,.snav"))t.setAttribute("aria-selected",t.dataset.v===v);for(const s of $$(".view"))s.hidden=s.id!=="v-"+vv;window.scrollTo({top:0})}
 function showDv(d){dv=d;for(const b of $$(".sub"))b.setAttribute("aria-selected",b.dataset.dv===d);for(const x of["write","vote","post"])$("#dv-"+x).hidden=x!==d}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-v]");if(t){show(t.dataset.v);if(t.dataset.dvgo)showDv(t.dataset.dvgo)}const s=e.target.closest("[data-dv]");if(s)showDv(s.dataset.dv)});
 const copyBtn=txt=>`<button class="btn" data-copy="${esc(txt)}">Copy result</button>`;
