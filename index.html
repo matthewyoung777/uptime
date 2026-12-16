@@ -573,7 +573,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 </main>
 <div style="height:40px"></div>
 <style>
-.mechip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 6px 4px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--mute);font:14px Rubik,sans-serif;cursor:pointer}.mechip b{color:var(--ink)}.mechip span{font-size:12px;color:var(--cy);border:1px solid #4fe3f055;border-radius:999px;padding:3px 10px}.mechip:hover{border-color:var(--cy)}
+header{position:relative}.scene .snav svg{position:static;inset:auto;width:18px;height:18px}.snav.gear{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px}.setpop{position:absolute;top:66px;right:max(4vw,14px);z-index:5;width:260px;background:var(--bg2);border:1px solid #2e5072;border-radius:14px;padding:14px 16px;box-shadow:0 20px 40px -12px #000c}.setpop[hidden]{display:none}.setpop h4{margin:0 0 10px;font:700 16px 'Chakra Petch',sans-serif}.setpop .row{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px;color:var(--mute);font-size:14px}.setpop .row b{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.setpop .btn{width:100%}@media(max-width:600px){.setpop{top:58px;left:max(4vw,14px);right:auto}}
 .nm[hidden]{display:none}.nm{position:fixed;inset:0;z-index:20;background:#030a12e6;display:grid;place-items:center;padding:20px}
 .nm form{width:min(440px,100%);background:var(--bg2);border:1px solid #2e5072;border-radius:18px;padding:24px;box-shadow:0 30px 60px -20px #000}
 .nm h2{font-size:28px;color:var(--cy)}.nm p{color:var(--mute);margin:8px 0 16px}
@@ -1154,8 +1154,18 @@ async function sbRename(){if(!SB||!PLAYER)return;const n=await askName("Change y
   const{error}=await SB.rpc("rename_player",{p_id:PLAYER.id,p_token:PLAYER.token,p_name:n});if(error)return toast("Couldn't change your name","Try again in a moment.");
   PLAYER.name=n;ls.set(PKEY,PLAYER);$("#meName").textContent=n;sbChip();toast("Name updated",`You're now ${n}.`)}
 
-function sbChip(){let c=$("#meChip");if(!c){c=document.createElement("button");c.id="meChip";c.type="button";c.className="mechip";c.addEventListener("click",sbRename);$(".bar").appendChild(c)}
-  c.innerHTML=`Playing as <b>${esc(PLAYER?.name||"")}</b><span>Edit name</span>`;c.title="Change the name your coworkers see"}
+function sbChip(){let g=$("#setBtn");if(!g){const nav=$(".sitenav");if(!nav)return;
+    g=document.createElement("button");g.id="setBtn";g.type="button";g.className="snav gear";g.setAttribute("aria-label","Settings");g.setAttribute("aria-haspopup","true");g.setAttribute("aria-expanded","false");
+    g.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
+    nav.appendChild(g);
+    const p=document.createElement("div");p.id="setPop";p.className="setpop";p.hidden=true;p.setAttribute("role","dialog");p.setAttribute("aria-label","Settings");
+    p.innerHTML='<h4>Settings</h4><div class="row"><span>Playing as</span><b id="setName"></b></div><button class="btn" type="button" id="setRename">Change name</button>';
+    document.querySelector("header").appendChild(p);
+    g.addEventListener("click",e=>{e.stopPropagation();p.hidden=!p.hidden;g.setAttribute("aria-expanded",String(!p.hidden))});
+    $("#setRename").addEventListener("click",()=>{p.hidden=true;g.setAttribute("aria-expanded","false");sbRename()});
+    document.addEventListener("click",e=>{if(!p.hidden&&!e.target.closest("#setPop,#setBtn")){p.hidden=true;g.setAttribute("aria-expanded","false")}});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!p.hidden){p.hidden=true;g.setAttribute("aria-expanded","false");g.focus()}})}
+  $("#setName").textContent=PLAYER?.name||""}
 $("#renameBtn").addEventListener("click",sbRename);
 /* ---------- boot ---------- */
 loadT();loadDraft();renderAll();
