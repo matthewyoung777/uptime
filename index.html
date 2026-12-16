@@ -574,7 +574,7 @@ const nice=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d).to
 const prevDay=k=>{const[y,m,d]=k.split("-").map(Number);return dk(new Date(y,m-1,d-1))};
 const pick=(r,arr,n)=>{const a=arr.slice(),o=[];while(o.length<n&&a.length){o.push(a.splice(Math.floor(r()*a.length),1)[0])}return o};
 const shuf=(r,arr)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const BASE=dayNo("2026-12-10"),numFor=k=>dayNo(k)-BASE+1;
+const BASE=dayNo("2026-12-15"),numFor=k=>dayNo(k)-BASE+1;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- data ---------- */
