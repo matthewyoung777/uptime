@@ -182,6 +182,9 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 .hc .key.g{background:#f5793a;color:#1a0b00}.hc .key.y{background:#85c0f9;color:#06213a}
 .hc .legend i.lg{background:#f5793a}.hc .legend i.ly{background:#85c0f9}
 .hc .pk.ok i{background:#f5793a;color:#1a0b00}.hc .plt.lock{border-color:#f5793a;color:#f5b08a}
+.raid .drive{cursor:pointer;transition:opacity .15s,border-color .15s}.raid .drive:hover{border-color:#4fe3f088}
+.raid .drive.foc{border-color:var(--cy);box-shadow:0 0 0 2px #4fe3f055,0 0 18px #4fe3f033}.raid .drive.dim{opacity:.55}
+.linkb{border:0;background:none;color:var(--cy);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 .dsw{display:none;gap:6px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .dsw button{border:1.5px solid var(--line);background:transparent;color:var(--mute);border-radius:10px;padding:6px 12px;min-height:40px;font:600 14px Rubik,sans-serif;cursor:pointer}
 .dsw button[aria-pressed=true]{color:var(--ink);border-color:var(--cy);background:#4fe3f014}.dsw button.ok{color:var(--gr)}.dsw button.lost{color:var(--acc)}
@@ -194,8 +197,8 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
     <div class="legend"><span><i class="lg"></i>Right spot</span><span><i class="ly"></i>Wrong spot</span><span><i class="lb"></i>Not in word</span><button class="hcb" id="hcBtn" type="button" aria-pressed="false">Color-blind colors</button></div>
     <div id="plBoard"></div>
     <div class="msg" id="plMsg" role="status"></div>
-    <div id="plRes"></div><div class="gb" id="gb-pr"></div>
-    <div class="kb" id="kb"></div>
+    <div id="plRes"></div>
+    <div class="kb" id="kb"></div><div class="gb" id="gb-pr"></div>
   </div>
 </section>
 
@@ -732,7 +735,7 @@ const streamWords=k=>{if(memo["s"+k])return memo["s"+k];const r=rng("stream"+k);
   for(const a of shuf(r,pool.filter(w=>!bad.has(w)&&okL(w[4])))){for(const b of shuf(r,cand(a[4]).filter(w=>w!==a&&okL(w[4])))){const c=cand(b[4]).filter(w=>w!==a&&w!==b);if(c.length)return memo["s"+k]=[a,b,c[Math.floor(r()*c.length)]]}}
   for(const a of shuf(r,pool)){for(const b of shuf(r,(S[a[4]]||[]).filter(w=>w!==a))){const c=(S[b[4]]||[]).filter(w=>w!==a&&w!==b);if(c.length)return memo["s"+k]=[a,b,c[Math.floor(r()*c.length)]]}}
   return memo["s"+k]=pick(r,pool,3)};
-let raidSel=0;
+let raidSel=0,raidFoc=null;
 const narrow=()=>window.matchMedia&&matchMedia("(max-width:600px)").matches;
 function firstOpenDrive(from){const W=raidWords(today),rows=(T.pr&&T.pr.rows)||[];for(let d=0;d<3;d++){const i=(from+d)%3;if(!rows.includes(W[i]))return i}return from%3}
 const RMAX=10,SMAX=10;
@@ -758,9 +761,9 @@ function plRender(){
     $("#plHelp").textContent="Three drives failed at once. Every guess goes to all three. Rebuild all three words in 10 guesses.";
     $("#plBoard").innerHTML=`<div class="raid">${W.map((w,d)=>{const at=raidSolvedAt(w),solved=at>=0,rows=solved?st.rows.slice(0,at+1):st.rows;let h=rows.map(g=>rowHTML(g,w)).join("");let n=rows.length;
       if(!solved&&!over){h+=inRow(false);n++}while(n<RMAX){h+=emptyRow;n++}
-      const lost=over&&!solved;return`<div class="drive ${solved?"ok":lost?"lost":""} ${d===raidSel?"sel":""}"><h4><span>Drive ${d+1}</span><b>${solved?"Rebuilt":lost?esc(w.toUpperCase()):"Degraded"}</b></h4><div class="plg">${h}</div></div>`}).join("")}</div><div class="dsw">${W.map((w,d)=>{const solved=raidSolvedAt(w)>=0;return`<button type="button" data-drv="${d}" aria-pressed="${d===raidSel}" class="${solved?"ok":over?"lost":""}">Drive ${d+1}${solved?" ✓":""}</button>`}).join("")}</div><div class="left">Guesses used: <b>${st.rows.length}/${RMAX}</b></div>`;
+      const lost=over&&!solved;return`<div class="drive ${solved?"ok":lost?"lost":""} ${d===raidSel?"sel":""} ${raidFoc===d?"foc":raidFoc!==null?"dim":""}" data-d="${d}" title="${raidFoc===d?"Click to show all drives on the keyboard":"Click to focus the keyboard on this drive"}"><h4><span>Drive ${d+1}</span><b>${solved?"Rebuilt":lost?esc(w.toUpperCase()):"Degraded"}</b></h4><div class="plg">${h}</div></div>`}).join("")}</div><div class="dsw">${W.map((w,d)=>{const solved=raidSolvedAt(w)>=0;return`<button type="button" data-drv="${d}" aria-pressed="${d===raidSel}" class="${solved?"ok":over?"lost":""}">Drive ${d+1}${solved?" ✓":""}</button>`}).join("")}</div><div class="left">Guesses used: <b>${st.rows.length}/${RMAX}</b>${over||narrow()?"":raidFoc!==null?` · Keyboard showing Drive ${raidFoc+1} only. <button type="button" class="linkb" data-unfoc>Show all drives</button>`:" · Click a drive to focus the keyboard on it."}</div>`;
     const maps=W.map(w=>raidSolvedAt(w)>=0?null:keyMap(st.rows,w)),KC=KCC();
-    keys=narrow()?k=>{const m=maps[raidSel];return`background:${m?KC[m[k]||""]:KC.x}`}:k=>{const cs=maps.map(m=>m?KC[m[k]||""]:KC.x);return`background:linear-gradient(90deg,${cs[0]} 0 33.3%,${cs[1]} 33.3% 66.6%,${cs[2]} 66.6%)`};
+    keys=(narrow()||raidFoc!==null)?k=>{const m=maps[narrow()?raidSel:raidFoc];return`background:${m?KC[m[k]||""]:KC.x}`}:k=>{const cs=maps.map(m=>m?KC[m[k]||""]:KC.x);return`background:linear-gradient(90deg,${cs[0]} 0 33.3%,${cs[1]} 33.3% 66.6%,${cs[2]} 66.6%)`};
     if(over){const o=res||prResult();const share=`Uptime · RAID array #${numFor(today)}\n${o.n}/3 drives rebuilt in ${o.g} guesses\n`+W.map(w=>{const a=raidSolvedAt(w);return a>=0?"🟩 "+(a+1):"🟥"}).join("  ");
       $("#plRes").innerHTML=`<div class="res"><h3>${o.ok?"Array rebuilt":o.n?"Degraded array":"Array lost"}</h3><p>${o.n} of 3 drives rebuilt in ${o.g} guesses. <span class="xp">+${xpOf("pr",o)} XP</span></p><div class="row2">${copyBtn(share)}<button class="btn" data-v="shift">Back to shift</button></div></div>`}else $("#plRes").innerHTML="";
     $("#kb").hidden=over;
@@ -794,6 +797,7 @@ function plKey(k){
   if(k==="BACK")plCur=plCur.slice(0,-1);else if(/^[a-z]$/.test(k)&&plCur.length<5)plCur+=k;plRender()}
 $("#kb").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)plKey(b.dataset.k)});
 $("#plBoard").addEventListener("click",e=>{const b=e.target.closest("[data-drv]");if(b){raidSel=+b.dataset.drv;plRender()}});
+document.addEventListener("click",e=>{if(view!=="pr")return;if(e.target.closest("[data-unfoc]")){raidFoc=null;return plRender()}const d=e.target.closest(".raid .drive[data-d]");if(!d||narrow())return;const i=+d.dataset.d;raidFoc=raidFoc===i?null:i;plRender()});
 if(window.matchMedia){const mq=matchMedia("(max-width:600px)");(mq.addEventListener?mq.addEventListener.bind(mq,"change"):mq.addListener.bind(mq))(()=>plRender())}
 const hcSet=on=>{document.body.classList.toggle("hc",on);$("#hcBtn").setAttribute("aria-pressed",String(on));$("#hcBtn").textContent=on?"Color-blind colors: on":"Color-blind colors"};
 hcSet(!!ls.get("uptime-hc"));$("#hcBtn").addEventListener("click",()=>{const on=!hcOn();ls.set("uptime-hc",on);hcSet(on);plRender()});
