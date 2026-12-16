@@ -945,6 +945,7 @@ function pwSlotsDraw(){const v=pwView;if(!v)return;const typed=$("#ppGuess").val
 $("#ppGuess").addEventListener("input",()=>{const el=$("#ppGuess"),c=el.value.toLowerCase().replace(/[^a-z]/g,"").slice(0,el.maxLength>0?el.maxLength:40);if(c!==el.value)el.value=c;pwSlotsDraw()});
 function pwMsg(t){$("#pwMsg").textContent=t;clearTimeout(pwMsg.t);pwMsg.t=setTimeout(()=>$("#pwMsg").textContent="",2200)}
 function pwFinish(st){st.done=true;st.t=Math.round((Date.now()-(st.start||Date.now()))/1000);const n=st.res.filter(Boolean).length;saveT();record("pw",{ok:n===5,n,pts:st.pts,t:st.t})}
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||view!=="pw"||e.target.closest("#ppForm")||e.target.closest("input,textarea,button"))return;const st=pwS();if(!st.wait||st.done||T.res.pw)return;e.preventDefault();$("#ppForm").requestSubmit()});
 $("#ppForm").addEventListener("submit",e=>{e.preventDefault();const st=pwS();if(st.done||T.res.pw)return;
   if(st.wait){st.wait=false;if(st.lv>=4)return pwFinish(st);st.lv++;saveT();pwRender();$("#ppGuess").focus();return}
   const g=$("#ppGuess").value.trim().toLowerCase();if(!g)return;if(!st.start)st.start=Date.now();const lv=st.lv,[word,clues]=pwSet(today)[lv];$("#ppGuess").value="";
