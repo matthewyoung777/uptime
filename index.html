@@ -797,7 +797,7 @@ function plKey(k){
   if(k==="BACK")plCur=plCur.slice(0,-1);else if(/^[a-z]$/.test(k)&&plCur.length<5)plCur+=k;plRender()}
 $("#kb").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)plKey(b.dataset.k)});
 $("#plBoard").addEventListener("click",e=>{const b=e.target.closest("[data-drv]");if(b){raidSel=+b.dataset.drv;plRender()}});
-document.addEventListener("click",e=>{if(view!=="pr")return;if(e.target.closest("[data-unfoc]")){raidFoc=null;return plRender()}const d=e.target.closest(".raid .drive[data-d]");if(!d||narrow())return;const i=+d.dataset.d;raidFoc=raidFoc===i?null:i;plRender()});
+document.addEventListener("click",e=>{if(view!=="pr")return;if(e.target.closest("[data-unfoc]")){raidFoc=null;return plRender()}const d=e.target.closest(".raid .drive[data-d]");if(narrow())return;if(!d){if(raidFoc!==null&&!e.target.closest("#kb,[data-k],.kb")){raidFoc=null;plRender()}return}const i=+d.dataset.d;raidFoc=raidFoc===i?null:i;plRender()});
 if(window.matchMedia){const mq=matchMedia("(max-width:600px)");(mq.addEventListener?mq.addEventListener.bind(mq,"change"):mq.addListener.bind(mq))(()=>plRender())}
 const hcSet=on=>{document.body.classList.toggle("hc",on);$("#hcBtn").setAttribute("aria-pressed",String(on));$("#hcBtn").textContent=on?"Color-blind colors: on":"Color-blind colors"};
 hcSet(!!ls.get("uptime-hc"));$("#hcBtn").addEventListener("click",()=>{const on=!hcOn();ls.set("uptime-hc",on);hcSet(on);plRender()});
