@@ -266,7 +266,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
 <section class="view" id="v-oh" hidden>
   <div class="ohw">
     <h2 class="vh">Overheat</h2>
-    <p class="lede">Servers keep heating up. Type a server's word and press <b>Enter</b> or <b>Space</b> to cool it. A server at max heat doesn't go away: it stays overheated, flashing red, until you type its word, and every overheated server heats up the room. When the room hits 100°, the data center shuts down. <b>Your first run each day counts, even if you leave or refresh partway through.</b> Pausing hides the servers.</p>
+    <p class="lede">Servers keep heating up. Type a server's word and press <b>Enter</b> or <b>Space</b> to cool it. A server at max heat doesn't go away: it stays overheated, flashing red, until you type its word, and every overheated server heats up the room. When the room hits 100°, the data center shuts down. <b>You get one run per day, and it counts even if you leave or refresh partway through.</b> Pausing hides the servers.</p>
     <div class="hud"><div><b id="ohT">0:00</b><span>Survived</span></div><div><b id="ohS">0</b><span>Score</span></div><div><b id="ohW">0</b><span>Servers cooled</span></div><div style="flex:1.4 1 160px"><span id="ohXL">Room temperature</span><div id="ohX"></div></div></div>
     <div class="ohbox"><div class="ohr" id="ohRack"></div>
       <div class="ov" id="ohOv"></div></div>
@@ -815,8 +815,8 @@ function ohWord(g){const t=g.t,min=t<10?3:t<40?4:5,max=t<10?5:t<40?7:10;const po
 function ohOverlay(){const o=$("#ohOv"),res=T.res.oh;
   if(G&&G.run&&!G.paused){o.hidden=true;return}o.hidden=false;o.classList.toggle("solid",!!(G&&G.paused));
   if(G&&G.paused)o.innerHTML=`<h3>Paused</h3><p>The servers are waiting.${G.off?" This run still counts.":""}</p><div><button class="btn go" id="ohGo">Resume</button></div>`;
-  else o.innerHTML=`<h3>${res?"Practice run":"Start your shift"}</h3><p>${res?`Your official score today is ${res.s.toLocaleString()}. Practice runs don't count.`:"Type a server's word and press Enter or Space to cool it. Don't let overheated servers cook the room. Your first run today counts, even if you leave partway through."}</p><div><button class="btn go" id="ohGo">${res?"Practice":"Start"}</button></div>`}
-function ohStart(){const off=!T.res.oh;G={t:0,next:.3,slots:Array(NS).fill(null),room:0,s:0,w:0,r:rng("oh"+today),run:true,paused:false,off,last:0,burn:Array(NS).fill(0),cw:Array(NS).fill("")};if(off)liveSet("oh",{s:0,w:0,t:0});
+  else o.innerHTML=res?`<h3>Today's run is done</h3><p>Your score today is ${res.s.toLocaleString()}. You get one run per shift, so come back tomorrow.</p>`:`<h3>Start your shift</h3><p>Type a server's word and press Enter or Space to cool it. Don't let overheated servers cook the room. You get one run per day, and it counts even if you leave partway through.</p><div><button class="btn go" id="ohGo">Start</button></div>`}
+function ohStart(){if(T.res.oh)return ohOverlay();const off=true;G={t:0,next:.3,slots:Array(NS).fill(null),room:0,s:0,w:0,r:rng("oh"+today),run:true,paused:false,off,last:0,burn:Array(NS).fill(0),cw:Array(NS).fill("")};if(off)liveSet("oh",{s:0,w:0,t:0});
   $("#ohIn").disabled=false;$("#ohIn").value="";$("#ohIn").focus();$("#ohRes").innerHTML="";ohOverlay();ohRaf=requestAnimationFrame(ohLoop)}
 function ohPause(){if(G&&G.run&&!G.paused){G.paused=true;cancelAnimationFrame(ohRaf);$("#ohIn").disabled=true;ohOverlay()}}
 function ohResume(){G.paused=false;G.last=0;$("#ohIn").disabled=false;$("#ohIn").focus();ohOverlay();ohRaf=requestAnimationFrame(ohLoop)}
