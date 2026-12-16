@@ -933,16 +933,20 @@ function pwRender(){const st=pwS(),set=pwSet(today),res=T.res.pw,over=st.done||!
   pwView={word,rv,reveal,ok:st.res[lv],lenOK};$("#ppGuess").maxLength=lenOK?word.length:40;
   $("#pwType").classList.toggle("boxes",lenOK);$("#pwType").classList.toggle("off",over||st.wait);
   $("#pwTip").textContent=reveal?(over?"":"Press Enter or the button for the next password."):lenOK?`${word.length} letters. Click the boxes, type your guess, then press Enter.`:"Length hidden until a wrong guess or a hint. Type your guess, then press Enter.";
+  $("#ppGuess").disabled=over||st.wait;pwFix();
   pwSlotsDraw();
-  $("#ppGuess").disabled=over||st.wait;$("#pwHint").disabled=over||st.wait||st.hints[lv]>=pwHMax();$("#pwHint").textContent=`Hint (${pwHMax()-st.hints[lv]} left, −${pwHCost()})`;
+$("#pwHint").disabled=over||st.wait||st.hints[lv]>=pwHMax();$("#pwHint").textContent=`Hint (${pwHMax()-st.hints[lv]} left, −${pwHCost()})`;
   $("#pwGo").textContent=st.wait?(st.lv>=4?"See results":"Next password →"):"Submit";$("#pwGo").disabled=over;
   if(over){const o=res||{ok:st.res.every(Boolean),n:st.res.filter(Boolean).length,pts:st.pts,t:st.t};
     const sq=st.res.map(r=>r?"🟩":"🟥").join("");
     $("#pwRes").innerHTML=`<div class="res"><h3>${o.n===5?"All passwords accepted":o.n?"Partially compliant":"Locked out"}</h3><p>${o.n} of 5 passwords cracked, ${o.pts} points${o.t?` in ${fmtT(o.t)}`:""}. Today's passwords: ${set.map(x=>x[0].toUpperCase()).join(", ")}. <span class="xp">+${xpOf("pw",o)} XP</span></p><div class="row2">${copyBtn(`Uptime · Password Policy #${numFor(today)}\n${sq} ${o.pts} pts`)}<button class="btn cy" data-v="shift">Back to shift</button></div></div>`}else $("#pwRes").innerHTML=""}
 var pwView=null;
+function pwLock(raw){const v=pwView;if(!v||v.reveal||!v.rv.length)return raw;const L=new Set(v.rv),free=[...raw].filter((c,i)=>!(L.has(i)&&c===v.word[i])),out=[];let j=0;
+  for(let i=0;i<v.word.length;i++){if(L.has(i))out.push(v.word[i]);else{if(j>=free.length)break;out.push(free[j++])}}return out.join("")}
+function pwFix(){const el=$("#ppGuess");if(!el||el.disabled)return;const want=pwLock(el.value.toLowerCase().replace(/[^a-z]/g,""));if(want!==el.value){el.value=want;try{el.setSelectionRange(want.length,want.length)}catch(e){}}}
 function pwSlotsDraw(){const v=pwView;if(!v)return;const typed=$("#ppGuess").value;
   $("#pwSlots").innerHTML=!v.lenOK?"":[...v.word].map((c,i)=>v.reveal?`<i class="${v.ok?"rv":"ans"}">${esc(c)}</i>`:typed[i]?`<i class="ty">${esc(typed[i])}</i>`:v.rv.includes(i)?`<i class="rv${i===typed.length?" cur":""}">${esc(c)}</i>`:`<i class="${i===typed.length?"cur":""}"></i>`).join("")}
-$("#ppGuess").addEventListener("input",()=>{const el=$("#ppGuess"),c=el.value.toLowerCase().replace(/[^a-z]/g,"").slice(0,el.maxLength>0?el.maxLength:40);if(c!==el.value)el.value=c;pwSlotsDraw()});
+$("#ppGuess").addEventListener("input",()=>{const el=$("#ppGuess"),c=el.value.toLowerCase().replace(/[^a-z]/g,"").slice(0,el.maxLength>0?el.maxLength:40);if(c!==el.value)el.value=c;pwFix();pwSlotsDraw()});
 function pwMsg(t){$("#pwMsg").textContent=t;clearTimeout(pwMsg.t);pwMsg.t=setTimeout(()=>$("#pwMsg").textContent="",2200)}
 function pwFinish(st){st.done=true;st.t=Math.round((Date.now()-(st.start||Date.now()))/1000);const n=st.res.filter(Boolean).length;saveT();record("pw",{ok:n===5,n,pts:st.pts,t:st.t})}
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"||view!=="pw"||e.target.closest("#ppForm")||e.target.closest("input,textarea,button"))return;const st=pwS();if(!st.wait||st.done||T.res.pw)return;e.preventDefault();$("#ppForm").requestSubmit()});
@@ -950,7 +954,7 @@ $("#ppForm").addEventListener("submit",e=>{e.preventDefault();const st=pwS();if(
   if(st.wait){st.wait=false;if(st.lv>=4)return pwFinish(st);st.lv++;saveT();pwRender();$("#ppGuess").focus();return}
   const g=$("#ppGuess").value.trim().toLowerCase();if(!g)return;if(!st.start)st.start=Date.now();const lv=st.lv,[word,clues]=pwSet(today)[lv];$("#ppGuess").value="";
   if(g===word){st.res[lv]=true;const p=pwPts(st.wrong[lv],st.hints[lv]);st.pts+=p;st.wait=true;pwMsg(`Access granted! +${p}`)}
-  else{st.wrong[lv]++;if(st.wrong[lv]>=3){st.res[lv]=false;st.wait=true;pwMsg("Locked out. The password was "+word.toUpperCase())}else pwMsg(st.wrong[lv]+2<=clues.length?"Access denied. New rule unlocked.":"Access denied.")}
+  else{st.wrong[lv]++;if(st.wrong[lv]>=3){st.res[lv]=false;st.wait=true;pwMsg("Locked out. The password was "+word.toUpperCase())}else pwMsg(pwHard()?(st.wrong[lv]===1?`Access denied. It's ${word.length} letters.`:`Access denied. ${3-st.wrong[lv]} guess left.`):st.wrong[lv]+2<=clues.length?"Access denied. New rule unlocked.":"Access denied.")}
   saveT();pwRender()});
 $("#pwHint").addEventListener("click",()=>{const st=pwS();if(st.done||st.wait||st.hints[st.lv]>=pwHMax())return;if(!st.start)st.start=Date.now();st.hints[st.lv]++;saveT();pwRender();$("#ppGuess").focus()});
 
