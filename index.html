@@ -135,6 +135,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
 @media(max-width:700px){.tm{grid-template-columns:minmax(0,1fr) auto auto}.tm .gl{grid-column:1/-1;grid-row:2}}
 </style>
   <h3 style="margin-top:26px;font-size:22px">Team today</h3><p class="lede" style="margin-top:4px">Everyone's progress on today's shift. A light turns on when someone finishes a game.</p><div class="team" id="teamToday"></div>
+  <section id="hubPost" hidden><h3 style="margin-top:30px;font-size:22px">Last Debug round</h3><p class="lede" style="margin-top:4px">The authors are revealed. Here's who wrote what, and who took the golden rack.</p><div id="hubPostBody"></div><button class="btn" data-v="debug" data-dvgo="post" style="margin-top:4px">See all past rounds</button></section>
   <div hidden><h3>Bonus game</h3><div class="games" id="bgames"></div></div>
 </section>
 
@@ -1029,11 +1030,13 @@ function renderVote(){const list=notesOn(today),mine=list.find(n=>n.u===me),myVo
   $("#voteBody").innerHTML=`<div class="grid">${order.map((n,i)=>`<article class="card"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+today+i)).join("")}</div></div><div class="cf">${n.u===me?'<span class="mine">Your tag</span>':`<span>Anonymous</span><button class="vb ${myVote===n.u?"on":""}" data-vote="${i}">${myVote===n.u?"Voted ✓":"+1 Vote"}</button>`}</div></article>`).join("")}</div>`}
 $("#voteBody").addEventListener("click",e=>{const b=e.target.closest("[data-vote]");const n=b&&voteOrder[+b.dataset.vote];if(n&&n.u!==me)castVote(n.u)});
 function pastDays(){const s=new Set();for(const n of Object.values(notes))for(const k of Object.keys(n?.d||{}))if(k<today)s.add(k);return[...s].sort().reverse()}
+function postDay(k,gold,head){const list=notesOn(k),c=tally(k);list.sort((a,b)=>(c[b.u]||0)-(c[a.u]||0));
+  return `<div class="day">${head?`<h3>${esc(nice(k))}</h3>`:""}<p class="lede" style="margin-top:4px">${head?"":`<b>${esc(nice(k))}</b> · `}${esc(promptFor(k))}</p><div class="grid">${list.map(n=>{const v=c[n.u]||0,win=goldOf(c,n.u),g=gold[n.u]?"gold":"";
+    return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${esc(nm(n.u))}</span><span>${win?'<span class="crown">★ Golden rack</span> ':""}${v} vote${v===1?"":"s"}</span></div></article>`}).join("")}</div></div>`}
 function renderPost(){const days=pastDays().slice(0,14),gold={};for(const u of Object.keys(notes))gold[u]=stats(u).lv>=9;
+  const hp=$("#hubPost");if(hp){hp.hidden=!days.length;if(days.length)$("#hubPostBody").innerHTML=postDay(days[0],gold,false)}
   if(!days.length){$("#resBody").innerHTML=`<div class="blank">No finished rounds yet. Results show up here the morning after the first day of play.</div>`;return}
-  $("#resBody").innerHTML=days.map(k=>{const list=notesOn(k),c=tally(k),max=Math.max(0,...list.map(n=>c[n.u]||0));list.sort((a,b)=>(c[b.u]||0)-(c[a.u]||0));
-    return `<div class="day"><h3>${esc(nice(k))}</h3><p class="lede" style="margin-top:4px">${esc(promptFor(k))}</p><div class="grid">${list.map(n=>{const v=c[n.u]||0,win=goldOf(c,n.u),g=gold[n.u]?"gold":"";
-      return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${esc(nm(n.u))}</span><span>${win?'<span class="crown">★ Golden rack</span> ':""}${v} vote${v===1?"":"s"}</span></div></article>`}).join("")}</div></div>`}).join("")}
+  $("#resBody").innerHTML=days.map(k=>postDay(k,gold,true)).join("")}
 
 /* ---------- hub, board, career ---------- */
 function gameStatus(){const r=sdOf(me)[today]||{},n=!!notes[me]?.d?.[today]?.w?.length,pl=T.pl,cs=T.cs;
