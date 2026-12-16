@@ -314,7 +314,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
 <section class="view" id="v-tc" hidden>
   <div class="tcw">
     <h2 class="vh">Tab Complete <span id="tcNo" style="color:var(--mute);font-size:.6em"></span></h2>
-    <p class="lede">60 seconds. Each prompt is a fragment of a word. Type any real word that completes it and hit <b>Enter</b> or <b>Tab</b>. Longer words score more. Tab on an empty line skips, but costs 3 seconds. <b>Your first run each day counts. Once it starts, the clock keeps running even if you switch tabs, and leaving or refreshing ends the run with your score so far.</b></p>
+    <p class="lede">60 seconds. Each prompt is a fragment of a word. Type any real word that completes it and hit <b>Enter</b> or <b>Tab</b>. Longer words score more. Tab on an empty line skips, but costs 3 seconds. <b>You get one run per day. Once it starts, the clock keeps running even if you switch tabs, and leaving or refreshing ends the run with your score so far.</b></p>
     <div class="thud"><div><b id="tcT">60</b><span>Seconds left</span></div><div><b id="tcS">0</b><span>Score</span></div><div><b id="tcW">0</b><span>Words completed</span></div></div>
     <div class="term" id="term"><div class="tbar"><i></i><i></i><i></i><span>ops@uptime: ~/tab-complete</span></div><div class="tclock"><i id="tcClock"></i></div>
       <div class="tbody"><div class="thist" id="tcHist"></div><div class="frag" id="tcFrag"></div>
@@ -464,8 +464,8 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
       <div class="pwbox">
         <div class="pwlv" id="pwLv"></div>
         <div class="rules" id="pwRules"></div>
-        <form id="pwForm">
-          <label class="pwtype" id="pwType" for="pwIn"><span class="pwslots" id="pwSlots" aria-hidden="true"></span><input id="pwIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type your password guess" placeholder="Type your guess here"></label>
+        <form id="ppForm" autocomplete="off" data-1p-ignore="true" data-lpignore="true" data-form-type="other">
+          <label class="pwtype" id="pwType" for="ppGuess"><span class="pwslots" id="pwSlots" aria-hidden="true"></span><input id="ppGuess" name="ppguess" type="text" inputmode="text" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type your guess" placeholder="Type your guess here"></label>
           <div class="pwrow"><span class="pwtip" id="pwTip"></span><button class="btn" type="button" id="pwHint">Hint</button><button class="btn go" id="pwGo">Submit</button></div>
         </form>
       </div>
@@ -870,9 +870,9 @@ function tcFragHTML(f){const g='<span class="gh">_</span>'.repeat(3),k=`<span cl
 function tcMsg(t){$("#tcMsg").textContent=t;clearTimeout(tcMsg.t);tcMsg.t=setTimeout(()=>$("#tcMsg").textContent="",1600)}
 function tcOverlay(){const o=$("#tcOv"),res=T.res.tc;if(TC&&TC.run&&!TC.paused){o.hidden=true;return}o.hidden=false;o.classList.toggle("solid",!!(TC&&TC.paused));
   if(TC&&TC.paused)o.innerHTML=`<h3>Paused</h3><p>The cursor is blinking patiently.</p><div><button class="btn go" id="tcGo">Resume</button></div>`;
-  else o.innerHTML=`<h3>${res?"Practice run":"Ready?"}</h3><p>${res?`Your official score today is ${res.s.toLocaleString()}. Practice runs don't count.`:"The clock starts when you press Start and doesn't stop. Your first run today counts."}</p><div><button class="btn go" id="tcGo">${DICT?"":""}${res?"Practice":"Start"}</button></div>`}
+  else o.innerHTML=res?`<h3>Today's session is done</h3><p>Your score today is ${res.s.toLocaleString()}. You get one run per shift, so come back tomorrow.</p>`:`<h3>Ready?</h3><p>The clock starts when you press Start and doesn't stop. You get one run per day.</p><div><button class="btn go" id="tcGo">Start</button></div>`}
 /* starts inside the tap when the words are already loaded, so phones open the keyboard */
-function tcStart(){if(!DICT){const b=$("#tcGo");if(b){b.disabled=true;b.textContent="Loading words…"}loadDict().then(d=>{if(!d)$("#tcOv").innerHTML=`<h3>Couldn't load the dictionary</h3><p>Check your connection and try again.</p><div><button class="btn go" id="tcGo">Retry</button></div>`;else tcOverlay()});return}
+function tcStart(){if(T.res.tc)return tcOverlay();if(!DICT){const b=$("#tcGo");if(b){b.disabled=true;b.textContent="Loading words…"}loadDict().then(d=>{if(!d)$("#tcOv").innerHTML=`<h3>Couldn't load the dictionary</h3><p>Check your connection and try again.</p><div><button class="btn go" id="tcGo">Retry</button></div>`;else tcOverlay()});return}
   TC={left:60,i:0,s:0,w:0,used:new Set(),log:[],run:true,paused:false,off:!T.res.tc,last:0};$("#tcHist").innerHTML="";$("#tcRes").innerHTML="";if(TC.off)liveSet("tc",{s:0,w:0,best:""});
   $("#tcIn").disabled=false;$("#tcIn").value="";$("#tcIn").focus();tcDraw();tcOverlay();tcRaf=requestAnimationFrame(tcLoop)}
 function tcPause(){if(TC&&TC.run&&!TC.paused&&!TC.off){TC.paused=true;cancelAnimationFrame(tcRaf);$("#tcIn").disabled=true;tcOverlay()}}
@@ -921,28 +921,28 @@ function pwRender(){const st=pwS(),set=pwSet(today),res=T.res.pw,over=st.done||!
   $("#pwRules").innerHTML=clues.map((c,i)=>i<shown||st.wait||over?`<div class="rule ${solved||(over&&st.res[lv])?"ok":"no"}"><b>Rule ${i+1}</b><span>${esc(c)}</span></div>`:`<div class="rule lk"><b>Rule ${i+1}</b><span>Locked. Unlocks after a wrong guess.</span></div>`).join("");
   const rv=pwHintPos(word,st.hints[lv]),reveal=st.wait||over;
   const lenOK=reveal||!pwHard()||st.wrong[lv]>0||st.hints[lv]>0;
-  pwView={word,rv,reveal,ok:st.res[lv],lenOK};$("#pwIn").maxLength=lenOK?word.length:40;
+  pwView={word,rv,reveal,ok:st.res[lv],lenOK};$("#ppGuess").maxLength=lenOK?word.length:40;
   $("#pwType").classList.toggle("boxes",lenOK);$("#pwType").classList.toggle("off",over||st.wait);
   $("#pwTip").textContent=reveal?(over?"":"Press Enter or the button for the next password."):lenOK?`${word.length} letters. Click the boxes, type your guess, then press Enter.`:"Length hidden until a wrong guess or a hint. Type your guess, then press Enter.";
   pwSlotsDraw();
-  $("#pwIn").disabled=over||st.wait;$("#pwHint").disabled=over||st.wait||st.hints[lv]>=pwHMax();$("#pwHint").textContent=`Hint (${pwHMax()-st.hints[lv]} left, −${pwHCost()})`;
+  $("#ppGuess").disabled=over||st.wait;$("#pwHint").disabled=over||st.wait||st.hints[lv]>=pwHMax();$("#pwHint").textContent=`Hint (${pwHMax()-st.hints[lv]} left, −${pwHCost()})`;
   $("#pwGo").textContent=st.wait?(st.lv>=4?"See results":"Next password →"):"Submit";$("#pwGo").disabled=over;
   if(over){const o=res||{ok:st.res.every(Boolean),n:st.res.filter(Boolean).length,pts:st.pts,t:st.t};
     const sq=st.res.map(r=>r?"🟩":"🟥").join("");
     $("#pwRes").innerHTML=`<div class="res"><h3>${o.n===5?"All passwords accepted":o.n?"Partially compliant":"Locked out"}</h3><p>${o.n} of 5 passwords cracked, ${o.pts} points${o.t?` in ${fmtT(o.t)}`:""}. Today's passwords: ${set.map(x=>x[0].toUpperCase()).join(", ")}. <span class="xp">+${xpOf("pw",o)} XP</span></p><div class="row2">${copyBtn(`Uptime · Password Policy #${numFor(today)}\n${sq} ${o.pts} pts`)}<button class="btn cy" data-v="shift">Back to shift</button></div></div>`}else $("#pwRes").innerHTML=""}
 var pwView=null;
-function pwSlotsDraw(){const v=pwView;if(!v)return;const typed=$("#pwIn").value;
+function pwSlotsDraw(){const v=pwView;if(!v)return;const typed=$("#ppGuess").value;
   $("#pwSlots").innerHTML=!v.lenOK?"":[...v.word].map((c,i)=>v.reveal?`<i class="${v.ok?"rv":"ans"}">${esc(c)}</i>`:typed[i]?`<i class="ty">${esc(typed[i])}</i>`:v.rv.includes(i)?`<i class="rv${i===typed.length?" cur":""}">${esc(c)}</i>`:`<i class="${i===typed.length?"cur":""}"></i>`).join("")}
-$("#pwIn").addEventListener("input",()=>{const el=$("#pwIn"),c=el.value.toLowerCase().replace(/[^a-z]/g,"").slice(0,el.maxLength>0?el.maxLength:40);if(c!==el.value)el.value=c;pwSlotsDraw()});
+$("#ppGuess").addEventListener("input",()=>{const el=$("#ppGuess"),c=el.value.toLowerCase().replace(/[^a-z]/g,"").slice(0,el.maxLength>0?el.maxLength:40);if(c!==el.value)el.value=c;pwSlotsDraw()});
 function pwMsg(t){$("#pwMsg").textContent=t;clearTimeout(pwMsg.t);pwMsg.t=setTimeout(()=>$("#pwMsg").textContent="",2200)}
 function pwFinish(st){st.done=true;st.t=Math.round((Date.now()-(st.start||Date.now()))/1000);const n=st.res.filter(Boolean).length;saveT();record("pw",{ok:n===5,n,pts:st.pts,t:st.t})}
-$("#pwForm").addEventListener("submit",e=>{e.preventDefault();const st=pwS();if(st.done||T.res.pw)return;
-  if(st.wait){st.wait=false;if(st.lv>=4)return pwFinish(st);st.lv++;saveT();pwRender();$("#pwIn").focus();return}
-  const g=$("#pwIn").value.trim().toLowerCase();if(!g)return;if(!st.start)st.start=Date.now();const lv=st.lv,[word,clues]=pwSet(today)[lv];$("#pwIn").value="";
+$("#ppForm").addEventListener("submit",e=>{e.preventDefault();const st=pwS();if(st.done||T.res.pw)return;
+  if(st.wait){st.wait=false;if(st.lv>=4)return pwFinish(st);st.lv++;saveT();pwRender();$("#ppGuess").focus();return}
+  const g=$("#ppGuess").value.trim().toLowerCase();if(!g)return;if(!st.start)st.start=Date.now();const lv=st.lv,[word,clues]=pwSet(today)[lv];$("#ppGuess").value="";
   if(g===word){st.res[lv]=true;const p=pwPts(st.wrong[lv],st.hints[lv]);st.pts+=p;st.wait=true;pwMsg(`Access granted! +${p}`)}
   else{st.wrong[lv]++;if(st.wrong[lv]>=3){st.res[lv]=false;st.wait=true;pwMsg("Locked out. The password was "+word.toUpperCase())}else pwMsg(st.wrong[lv]+2<=clues.length?"Access denied. New rule unlocked.":"Access denied.")}
   saveT();pwRender()});
-$("#pwHint").addEventListener("click",()=>{const st=pwS();if(st.done||st.wait||st.hints[st.lv]>=pwHMax())return;if(!st.start)st.start=Date.now();st.hints[st.lv]++;saveT();pwRender();$("#pwIn").focus()});
+$("#pwHint").addEventListener("click",()=>{const st=pwS();if(st.done||st.wait||st.hints[st.lv]>=pwHMax())return;if(!st.start)st.start=Date.now();st.hints[st.lv]++;saveT();pwRender();$("#ppGuess").focus()});
 
 /* ---------- Bonus: Load Balancer ---------- */
 const lbWords=k=>{if(memo["lb"+k])return memo["lb"+k];if(!isNew(k))return memo["lb"+k]=pick(rng("lb"+k),ANS_OLD,3);
