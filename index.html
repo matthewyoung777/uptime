@@ -36,6 +36,10 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
 .brand p{margin:4px 0 0;color:var(--mute);font-size:15px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:14px 0 0}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
+.sitenav{position:absolute;top:14px;right:max(4vw,14px);z-index:2;display:flex;gap:2px;padding:4px;border-radius:999px;background:#071420d9;border:1px solid var(--line);backdrop-filter:blur(4px)}
+.snav{border:0;background:transparent;color:var(--mute);padding:8px 18px;min-height:40px;border-radius:999px;font:600 15px Rubik,sans-serif;cursor:pointer}
+.snav:hover{color:var(--ink)}.snav[aria-selected=true]{background:var(--cy);color:#04202a}
+@media(max-width:600px){.sitenav{top:10px;left:max(4vw,14px);right:auto}.snav{padding:6px 14px;font-size:14px}}
 .tab{border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:8px 12px;font-size:15px;min-height:44px;border-radius:999px;font-weight:500;display:inline-flex;align-items:center;gap:7px}
 .tab[aria-selected=true]{background:var(--cy);border-color:var(--cy);color:#04202a;font-weight:700}
 .tab .ok{width:8px;height:8px;border-radius:50%;background:var(--line)}.tab .ok.on{background:var(--gr);box-shadow:0 0 6px var(--gr)}
@@ -72,11 +76,11 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
 <header>
   <div class="scene"><svg id="racks" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
     <div class="brand"><h1>Up<span>time</span></h1><p>Six word games. One shift. Every day.</p></div>
+    <nav class="sitenav" aria-label="Site"><button class="snav" data-v="shift" aria-selected="true">Shift</button><button class="snav" data-v="board">Board</button><button class="snav" data-v="career">Career</button></nav>
   </div>
   <div class="wrap">
     <div class="bar">
-      <nav class="tabs" role="tablist" id="tabs">
-        <button class="tab" role="tab" data-v="shift" aria-selected="true">Shift</button>
+      <nav class="tabs" role="tablist" id="tabs" aria-label="Games">
         <button class="tab" role="tab" data-v="pr"><span class="ok" id="ok-pr"></span>RAID Array</button>
         <button class="tab" role="tab" data-v="ps" hidden style="display:none"><span class="ok" id="ok-ps"></span>Packet Stream</button>
         <button class="tab" role="tab" data-v="cs"><span class="ok" id="ok-cs"></span>Cable Sort</button>
@@ -85,8 +89,6 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
         <button class="tab" role="tab" data-v="pw"><span class="ok" id="ok-pw"></span>Password Policy</button>
         <button class="tab" role="tab" data-v="debug"><span class="ok" id="ok-db"></span>Debug<span class="n" id="voteN" hidden></span></button>
         <button class="tab" role="tab" data-v="bonus" hidden style="display:none">Bonus</button>
-        <button class="tab" role="tab" data-v="board">Board</button>
-        <button class="tab" role="tab" data-v="career">Career</button>
       </nav>
       <div class="status" id="status"><i></i><span id="statusT">Connecting to the shared cluster…</span></div>
     </div>
@@ -701,7 +703,7 @@ const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Full shift",
 let my=stats(me),P=perks(0);
 
 /* ---------- nav ---------- */
-function show(v){if(view==="oh"&&v!=="oh")ohPause();if(view==="tc"&&v!=="tc")tcPause();if(v==="bonus"||v==="tc")loadDict();view=v;const vv=v==="pr"||v==="ps"?"pl":v;if(vv==="pl")setMode(v);for(const t of $$(".tab"))t.setAttribute("aria-selected",t.dataset.v===v);for(const s of $$(".view"))s.hidden=s.id!=="v-"+vv;window.scrollTo({top:0})}
+function show(v){if(view==="oh"&&v!=="oh")ohPause();if(view==="tc"&&v!=="tc")tcPause();if(v==="bonus"||v==="tc")loadDict();view=v;const vv=v==="pr"||v==="ps"?"pl":v;if(vv==="pl")setMode(v);for(const t of $$(".tab,.snav"))t.setAttribute("aria-selected",t.dataset.v===v);for(const s of $$(".view"))s.hidden=s.id!=="v-"+vv;window.scrollTo({top:0})}
 function showDv(d){dv=d;for(const b of $$(".sub"))b.setAttribute("aria-selected",b.dataset.dv===d);for(const x of["write","vote","post"])$("#dv-"+x).hidden=x!==d}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-v]");if(t){show(t.dataset.v);if(t.dataset.dvgo)showDv(t.dataset.dvgo)}const s=e.target.closest("[data-dv]");if(s)showDv(s.dataset.dv)});
 const copyBtn=txt=>`<button class="btn" data-copy="${esc(txt)}">Copy result</button>`;
