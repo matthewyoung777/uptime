@@ -113,13 +113,19 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
   <div class="games" id="games"></div>
   <div class="shiftbar" id="shiftbar"></div>
 <style>
+.gb{margin:22px auto 0;max-width:620px}.gb:empty{display:none}.gb h3{font-size:20px;margin:0 0 8px}
+.gb ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gb li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.gb li.me{border-color:#3cff8f66;background:#3cff8f0d}.gb .rk{font:700 14px 'Share Tech Mono',monospace;color:var(--mute)}
+.gb .nm2{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gb .sc2{font:700 15px 'Share Tech Mono',monospace;white-space:nowrap}.gb .sc2.bad{color:#ff9aa8}.gb .sc2.ok{color:var(--gr)}
+.gb .wait{color:var(--mute);font-size:14px}
 .team{display:grid;gap:8px;margin:12px 0 0}
 .tm{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(0,3fr) 64px 80px;gap:14px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .tm.me{border-color:#3cff8f66;background:#3cff8f0d}.tm.full{box-shadow:inset 3px 0 0 var(--gr)}
 .tm .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm .who small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .tm .gl{display:flex;gap:6px;flex-wrap:wrap}
 .tm .gl span{font:600 12px Rubik,sans-serif;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:#5f7d96;white-space:nowrap}
-.tm .gl span.on{border-color:#3cff8f88;color:var(--gr);background:#3cff8f14}.tm .gl span.bad{border-color:#ff5d7366;color:#ff9aa8;background:#ff5d7310}
+.tm .gl span b{font-family:'Share Tech Mono',monospace}.tm .gl span.on{border-color:#3cff8f88;color:var(--gr);background:#3cff8f14}.tm .gl span.bad{border-color:#ff5d7366;color:#ff9aa8;background:#ff5d7310}
 .tm .ct{font:700 18px 'Share Tech Mono',monospace;text-align:right}.tm .ct small{display:block;font:12px Rubik,sans-serif;color:var(--mute)}
 .tm .xp{font:700 18px 'Share Tech Mono',monospace;color:var(--gr);text-align:right}.tm .xp small{display:block;font:12px Rubik,sans-serif;color:var(--mute)}
 @media(max-width:700px){.tm{grid-template-columns:minmax(0,1fr) auto auto}.tm .gl{grid-column:1/-1;grid-row:2}}
@@ -182,7 +188,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
     <div class="legend"><span><i class="lg"></i>Right spot</span><span><i class="ly"></i>Wrong spot</span><span><i class="lb"></i>Not in word</span><button class="hcb" id="hcBtn" type="button" aria-pressed="false">Color-blind colors</button></div>
     <div id="plBoard"></div>
     <div class="msg" id="plMsg" role="status"></div>
-    <div id="plRes"></div>
+    <div id="plRes"></div><div class="gb" id="gb-pr"></div>
     <div class="kb" id="kb"></div>
   </div>
 </section>
@@ -198,7 +204,9 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .grp{grid-column:1/-1;border-radius:10px;padding:10px 12px;text-align:center;color:#04150c;min-height:72px;display:grid;place-content:center}
 .grp b{font-family:'Chakra Petch',sans-serif;font-size:17px;display:block}.grp span{font-size:14px;text-transform:uppercase;letter-spacing:.04em}
-.grp.miss{opacity:.6}
+.grp{position:relative}.grp .gt{position:absolute;top:8px;left:10px;font:700 11px Rubik,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:999px;background:#04150c22;color:#04150c}
+.grp.miss{background:#0b1828;border:2px dashed var(--c);color:var(--ink)}.grp.miss b{color:var(--c)}.grp.miss span{color:#c9d6e2}.grp.miss .gt{background:#ff5d7322;color:#ff9aa8}
+@media(max-width:520px){.grp .gt{position:static;justify-self:center;margin-bottom:4px}}
 .csbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 .brk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
 .brk i{width:16px;height:24px;border-radius:3px;background:#1f9d5b;border:1px solid #0a1a2a;position:relative}
@@ -215,7 +223,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
       <div class="brk" id="brk"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="csShuf">Shuffle</button><button class="btn" id="csDe">Deselect</button><button class="btn cy" id="csGo" disabled>Connect</button></div>
     </div>
-    <div id="csRes"></div>
+    <div id="csRes"></div><div class="gb" id="gb-cs"></div>
   </div>
 </section>
 
@@ -271,7 +279,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
     <div class="ohbox"><div class="ohr" id="ohRack"></div>
       <div class="ov" id="ohOv"></div></div>
     <div class="ohin"><input id="ohIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="type a word, then Enter or Space…" aria-label="Type a word" disabled></div>
-    <div id="ohRes"></div>
+    <div id="ohRes"></div><div class="gb" id="gb-oh"></div>
   </div>
 </section>
 
@@ -311,7 +319,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
         <div class="tline"><b>&gt;</b><input id="tcIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type a word" disabled></div></div>
       <div class="ov" id="tcOv"></div></div>
     <div class="msg" id="tcMsg" role="status"></div>
-    <div id="tcRes"></div>
+    <div id="tcRes"></div><div class="gb" id="gb-tc"></div>
   </div>
 </section>
 
@@ -460,7 +468,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
         </form>
       </div>
       <div class="msg" id="pwMsg" role="status"></div>
-      <div id="pwRes"></div>
+      <div id="pwRes"></div><div class="gb" id="gb-pw"></div>
   </div>
 </section>
 <section class="view" id="v-bonus" hidden>
@@ -553,6 +561,7 @@ h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;
 </main>
 <div style="height:40px"></div>
 <style>
+.mechip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 6px 4px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--mute);font:14px Rubik,sans-serif;cursor:pointer}.mechip b{color:var(--ink)}.mechip span{font-size:12px;color:var(--cy);border:1px solid #4fe3f055;border-radius:999px;padding:3px 10px}.mechip:hover{border-color:var(--cy)}
 .nm[hidden]{display:none}.nm{position:fixed;inset:0;z-index:20;background:#030a12e6;display:grid;place-items:center;padding:20px}
 .nm form{width:min(440px,100%);background:var(--bg2);border:1px solid #2e5072;border-radius:18px;padding:24px;box-shadow:0 30px 60px -20px #000}
 .nm h2{font-size:28px;color:var(--cy)}.nm p{color:var(--mute);margin:8px 0 16px}
@@ -785,8 +794,8 @@ const csS=()=>{if(!T.cs){const p=csPuz(today);T.cs={order:shuf(rng("cs"+today),p
 const csGroupOf=w=>csPuz(today).findIndex(g=>g[1].includes(w));
 function csRender(){
   const p=csPuz(today),st=csS(),res=T.res.cs,over=st.done||!!res;$("#csNo").textContent="#"+numFor(today);
-  const shown=new Set(st.found.flatMap(i=>p[i][1]));let h=st.found.map(i=>`<div class="grp" style="background:${CSC[i]}"><b>${esc(p[i][0])}</b><span>${esc(p[i][1].join(", "))}</span></div>`).join("");
-  if(over&&st.found.length<4)h+=p.map((g,i)=>st.found.includes(i)?"":`<div class="grp miss" style="background:${CSC[i]}"><b>${esc(g[0])}</b><span>${esc(g[1].join(", "))}</span></div>`).join("");
+  const shown=new Set(st.found.flatMap(i=>p[i][1]));let h=st.found.map(i=>`<div class="grp" style="background:${CSC[i]}"><em class="gt">✓ Connected</em><b>${esc(p[i][0])}</b><span>${esc(p[i][1].join(", "))}</span></div>`).join("");
+  if(over&&st.found.length<4)h+=p.map((g,i)=>st.found.includes(i)?"":T.res.cs?.ok?`<div class="grp" style="background:${CSC[i]}"><em class="gt">✓ Connected</em><b>${esc(g[0])}</b><span>${esc(g[1].join(", "))}</span></div>`:`<div class="grp miss" style="--c:${CSC[i]}"><em class="gt">✗ Missed</em><b>${esc(g[0])}</b><span>${esc(g[1].join(", "))}</span></div>`).join("");
   else h+=st.order.filter(w=>!shown.has(w)).map(w=>`<button class="cst ${csSel.has(w)?"sel":""}" data-w="${esc(w)}" aria-pressed="${csSel.has(w)}">${esc(w)}</button>`).join("");
   $("#csg").innerHTML=h;
   $("#brk").innerHTML="Breakers "+[0,1,2,3].map(i=>`<i class="${i<st.m?"off":""}"></i>`).join("");
@@ -1024,7 +1033,7 @@ function gameStatus(){const r=sdOf(me)[today]||{},n=!!notes[me]?.d?.[today]?.w?.
   return{pr:r.pr?`${r.pr.n}/3 drives · ${r.pr.g} guesses`:T.pr?.rows.length?`In progress · ${T.pr.rows.length}/${RMAX}`:"",ps:r.ps?`${r.ps.n}/3 packets · ${r.ps.g} guesses`:T.ps?.rows.length?`In progress · ${T.ps.rows.length}/${SMAX}`:"",
     cs:r.cs?(r.cs.ok?(r.cs.m?`Sorted · ${r.cs.m} miss${r.cs.m>1?"es":""}`:"Clean patch"):"Outage"):cs&&cs.hist.length?`In progress · ${cs.found.length}/4`:"",
     oh:r.oh?`${r.oh.s.toLocaleString()} pts`:"",tc:r.tc?`${r.tc.s.toLocaleString()} pts · ${r.tc.w} words`:"",pw:r.pw?`${r.pw.n}/5 cracked · ${r.pw.pts??0} pts`:T.pw?.v===2&&T.pw.start?`In progress · ${Math.min(T.pw.lv,4)+1}/5`:"",db:n?"Tag sent":"",done:{pr:!!r.pr,cs:!!r.cs,oh:!!r.oh,tc:!!r.tc,pw:!!r.pw,db:n}}}
-function renderHub(){const s=gameStatus();renderTeam();
+function renderHub(){const s=gameStatus();renderTeam();renderGameBoards();
   $("#shiftH").textContent=`Shift #${numFor(today)} · ${nice(today)}`;
   const G4=[["pr","RAID Array","Three drives failed. Solve three words at once in 10 guesses.","~3 min"],["cs","Cable Sort","Sort 16 cables into 4 groups before the breakers trip.","~4 min"],["oh","Overheat","Type fast to cool servers before overheated ones cook the room.","~2 min"],["tc","Tab Complete","60 seconds to complete as many word fragments as you can.","~1 min"],["pw","Password Policy","Crack five passwords hidden behind their double meanings, from tricky to brutal.","~4 min"],["debug","Debug","Write a ransom-note debug tag for a broken server, then vote.","~3 min"]];
   $("#games").innerHTML=G4.map(([k,n,d,t])=>{const key=k==="debug"?"db":k,st=s[key],done=s.done[key];return `<button class="gc" data-v="${k}"><div class="top"><span class="k">${t}</span><span class="pill ${done?"d":""}">${done?"Done":"To do"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${done?"d":st?"t":""}">${esc(st||"Play now →")}</span></button>`}).join("");
@@ -1035,14 +1044,24 @@ function renderHub(){const s=gameStatus();renderTeam();
   for(const k of["pr","cs","oh","tc","pw","db"])$("#ok-"+k).classList.toggle("on",s.done[k])}
 /* today's board: main games (Password Policy included), the Debug tag and the full-shift bonus only */
 function shiftXp(u){const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length;let x=0;for(const g of["pl","pr","ps","cs","oh","tc","pw"])x+=xpOf(g,r[g]);if(n)x+=10;if(n&&(r.pl||(r.pr&&(r.ps||noPS(today))))&&r.cs&&r.oh&&r.tc&&(r.pw||!isNew(today)))x+=20;return x}
+const GRES={pr:o=>({t:`${o.n}/3 · ${o.g} guesses`,ok:!!o.ok,k:[o.n,-o.g]}),cs:o=>({t:o.ok?(o.m?`${o.m} wrong`:"Clean patch"):"Outage",ok:!!o.ok,k:[o.ok?1:0,-(o.m||0)]}),
+  oh:o=>({t:`${(o.s||0).toLocaleString()} pts`,ok:true,k:[o.s||0]}),tc:o=>({t:`${(o.s||0).toLocaleString()} pts · ${o.w||0} words`,ok:true,k:[o.s||0]}),
+  pw:o=>({t:`${o.n}/5 · ${o.pts??0} pts`,ok:o.n>0,k:[o.pts??0,o.n]})};
+const GSHORT={pr:o=>`${o.n}/3 · ${o.g}g`,cs:o=>o.ok?(o.m?`${o.m} miss`:"Clean"):"Outage",oh:o=>(o.s||0).toLocaleString(),tc:o=>(o.s||0).toLocaleString(),pw:o=>`${o.n}/5`};
+const GNAME={pr:"RAID Array",cs:"Cable Sort",oh:"Overheat",tc:"Tab Complete",pw:"Password Policy"};
+function renderGameBoards(){for(const k of Object.keys(GRES)){const el=$("#gb-"+k);if(!el)continue;
+  const rows=players().map(u=>({u,o:sdOf(u)[today]?.[k]})).filter(x=>x.o).map(x=>({...x,...GRES[k](x.o)}));
+  rows.sort((a,b)=>{for(let i=0;i<a.k.length;i++){if(b.k[i]!==a.k[i])return b.k[i]-a.k[i]}return 0});
+  const mine=!!(sdOf(me)[today]||{})[k];
+  el.innerHTML=`<h3>Today's ${GNAME[k]} scores</h3>`+(rows.length?`<ol>${rows.map((x,i)=>`<li class="${x.u===me?"me":""}"><span class="rk">${String(i+1).padStart(2,"0")}</span><span class="nm2">${esc(nm(x.u))}</span><span class="sc2 ${x.ok?"ok":"bad"}">${esc(x.t)}</span></li>`).join("")}</ol>`:`<p class="wait">No one has finished it yet today.${mine?"":" Be the first."}</p>`)}}
 function renderTeam(){const G6=[["pr","RAID"],["cs","Cable Sort"],["oh","Overheat"],["tc","Tab Complete"],["pw","Password"],["db","Debug"]];
   const rows=players().map(u=>{const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length,st=stats(u);
     const g=G6.map(([k,l])=>{const o=k==="db"?(n?{ok:true}:null):r[k];const ok=!o?null:k==="pr"||k==="cs"||k==="pw"?!!o.ok||(k==="pw"&&o.n>0):true;
       const tip=!o?"Not played yet":k==="pr"?`${o.n}/3 drives in ${o.g} guesses`:k==="cs"?(o.ok?(o.m?`${o.m} wrong`:"Clean patch"):"Outage"):k==="oh"?`${(o.s||0).toLocaleString()} pts`:k==="tc"?`${(o.s||0).toLocaleString()} pts`:k==="pw"?`${o.n}/5 cracked`:"Tag sent";
-      return{l,done:!!o,ok,tip}});
+      return{l,done:!!o,ok,tip,sh:!o?"":k==="db"?"Sent":GSHORT[k](o)}});
     return{u,g,c:g.filter(x=>x.done).length,sx:shiftXp(u),streak:st.streak,lv:st.lv}}).filter(o=>o.u===me||o.c||o.streak);
   rows.sort((a,b)=>b.c-a.c||b.sx-a.sx||(a.u===me?-1:1));
-  $("#teamToday").innerHTML=rows.length?rows.map(o=>`<div class="tm ${o.u===me?"me":""} ${o.c===6?"full":""}"><div class="who">${esc(nm(o.u))}<small>${esc(LEVELS[o.lv][0])} · ${o.streak}-day streak</small></div><div class="gl">${o.g.map(x=>`<span class="${x.done?(x.ok===false?"bad":"on"):""}" title="${esc(x.tip)}">${x.done?"✓ ":""}${esc(x.l)}</span>`).join("")}</div><div class="ct">${o.c}/6<small>games</small></div><div class="xp">+${o.sx}<small>shift XP</small></div></div>`).join(""):`<div class="blank">No one has clocked in yet today.</div>`}
+  $("#teamToday").innerHTML=rows.length?rows.map(o=>`<div class="tm ${o.u===me?"me":""} ${o.c===6?"full":""}"><div class="who">${esc(nm(o.u))}<small>${esc(LEVELS[o.lv][0])} · ${o.streak}-day streak</small></div><div class="gl">${o.g.map(x=>`<span class="${x.done?(x.ok===false?"bad":"on"):""}" title="${esc(x.tip)}">${esc(x.l)}${x.done?`: <b>${esc(x.sh)}</b>`:""}</span>`).join("")}</div><div class="ct">${o.c}/6<small>games</small></div><div class="xp">+${o.sx}<small>shift XP</small></div></div>`).join(""):`<div class="blank">No one has clocked in yet today.</div>`}
 function players(){return[...new Set([...Object.keys(scores),...Object.keys(notes),...Object.keys(votes),me])]}
 function renderBoard(){
   const rows=players().map(u=>{const r=sdOf(u)[today]||{},st=stats(u);return{u,r,n:!!notes[u]?.d?.[today]?.w?.length,st,sx:shiftXp(u)}}).filter(o=>Object.keys(o.r).length||o.n).sort((a,b)=>b.sx-a.sx);
@@ -1075,7 +1094,7 @@ $("#resetBox").addEventListener("click",async e=>{
   $("#resetUI").innerHTML='<button class="btn" id="resetAsk" style="border-color:var(--acc);color:var(--acc)">Reset my progress</button>';renderAll();
   toast(failed?"Reset partly failed":"Progress reset",failed?"Some saved data couldn't be deleted. Try again.":"Your past results are gone. Today's games stay counted.")});
 async function resolveNames(){if(!user)return;const ids=players().filter(i=>i!==me);if(!ids.length)return;
-  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps?.[id]?.name||"";if(n&&names[id]!==n){names[id]=n;ch=true}}if(ch){renderPost();renderBoard();renderTeam()}}catch(e){}}
+  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps?.[id]?.name||"";if(n&&names[id]!==n){names[id]=n;ch=true}}if(ch){renderPost();renderBoard();renderTeam();renderGameBoards()}}catch(e){}}
 
 /* ---------- Supabase backend (replaces Claude's db/user) ---------- */
 const SB_URL="https://wivnbhsowhojhtsoybnc.supabase.co";
@@ -1097,7 +1116,7 @@ async function sbInit(){if(!window.supabase||!window.supabase.createClient)retur
   const refreshAll=()=>Promise.all(Object.keys(cols).filter(c=>subs[c].length).map(c=>load(c).catch(()=>{})));
   SB.channel("uptime-docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{const row=p.eventType==="DELETE"?p.old:p.new;const c=row&&row.collection;if(!cols[c])return;
     if(p.eventType==="DELETE"){if(!cols[c].has(row.id))return;cols[c].delete(row.id)}else{if(cols[c].has(row.id)&&sj(cols[c].get(row.id))===sj(row.data))return;cols[c].set(row.id,row.data)}sig[c]=null;emit(c)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"players"},p=>{const r=p.new;if(r&&r.id){nameCache[r.id]=r.name;renderBoard();renderPost()}}).subscribe();
+    .on("postgres_changes",{event:"*",schema:"public",table:"players"},p=>{const r=p.new;if(r&&r.id){nameCache[r.id]=r.name;resolveNames()}}).subscribe();
   setInterval(refreshAll,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAll()});
   const parse=path=>{const[c,id]=path.split("/");return{c,id}};
   const db={collection:c=>({onSnapshot(cb,err){subs[c].push({cb});load(c).catch(e=>{if(err)err(e)});return()=>{subs[c]=subs[c].filter(s=>s.cb!==cb)}}}),
@@ -1110,8 +1129,10 @@ async function sbInit(){if(!window.supabase||!window.supabase.createClient)retur
   return{db,user}}
 async function sbRename(){if(!SB||!PLAYER)return;const n=await askName("Change your name","This is how you show up on the Board and in Debug.",PLAYER.name);if(!n||n===PLAYER.name)return;
   const{error}=await SB.rpc("rename_player",{p_id:PLAYER.id,p_token:PLAYER.token,p_name:n});if(error)return toast("Couldn't change your name","Try again in a moment.");
-  PLAYER.name=n;ls.set(PKEY,PLAYER);$("#meName").textContent=n;toast("Name updated",`You're now ${n}.`)}
+  PLAYER.name=n;ls.set(PKEY,PLAYER);$("#meName").textContent=n;sbChip();toast("Name updated",`You're now ${n}.`)}
 
+function sbChip(){let c=$("#meChip");if(!c){c=document.createElement("button");c.id="meChip";c.type="button";c.className="mechip";c.addEventListener("click",sbRename);$(".bar").appendChild(c)}
+  c.innerHTML=`Playing as <b>${esc(PLAYER?.name||"")}</b><span>Edit name</span>`;c.title="Change the name your coworkers see"}
 $("#renameBtn").addEventListener("click",sbRename);
 /* ---------- boot ---------- */
 loadT();loadDraft();renderAll();
@@ -1120,7 +1141,7 @@ setTimeout(()=>loadDict(),1500);
 (async()=>{
   const timer=setTimeout(()=>setStatus("Couldn't reach the shared cluster, so you're playing solo. Reload to try again."),10000);
   try{
-    clearTimeout(timer);const be=await sbInit();db=be?.db||null;user=be?.user||null;if(PLAYER)$("#meName").textContent=PLAYER.name;
+    clearTimeout(timer);const be=await sbInit();db=be?.db||null;user=be?.user||null;if(PLAYER){$("#meName").textContent=PLAYER.name;sbChip()}
     if(!db){setStatus("Solo mode: couldn't load the team server. Check your connection and reload.");return}
     if(user){try{me=await user.id()||me}catch(e){}}
     loadT();loadDraft();renderAll();
