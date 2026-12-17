@@ -42,8 +42,9 @@ a.game:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
 {
 /* Add a game here: give it a folder under games/ with its own index.html. */
 const GAMES=[
- {path:'deep-drift/',title:'Deep Drift',blurb:'Hidden roles aboard a starship. Loyal crew, mutineers and a lone Voidborn secretly steer toward their own destination.',players:'5–10 players',time:'30–45 min',
-  art:`<svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" fill="#0a1620"/>${[...Array(7)].map((_,c)=>[...Array(4)].map((_,r)=>`<rect x="${22+c*40}" y="${10+r*34}" width="34" height="28" rx="6" fill="${r===3?(c<3?'#1d4f63':c>3?'#5a2b24':'#3a2f63'):'#173444'}"/>`).join('')).join('')}<polyline points="159,24 159,58 119,92 159,126" fill="none" stroke="#e9f2f3" stroke-opacity=".5" stroke-width="3" stroke-dasharray="4 5"/><circle cx="119" cy="92" r="13" fill="#0a1620" stroke="#e9f2f3" stroke-width="2"/><polygon points="113,87 125,87 119,99" fill="#e9f2f3"/><circle cx="159" cy="126" r="9" fill="none" stroke="#b197fc" stroke-width="2"/></svg>`}
+ /* hidden for now: remove the // below to show Deep Drift again */
+ // {path:'deep-drift/',title:'Deep Drift',blurb:'Hidden roles aboard a starship. Loyal crew, mutineers and a lone Voidborn secretly steer toward their own destination.',players:'5–10 players',time:'30–45 min',
+ //  art:`<svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" fill="#0a1620"/>${[...Array(7)].map((_,c)=>[...Array(4)].map((_,r)=>`<rect x="${22+c*40}" y="${10+r*34}" width="34" height="28" rx="6" fill="${r===3?(c<3?'#1d4f63':c>3?'#5a2b24':'#3a2f63'):'#173444'}"/>`).join('')).join('')}<polyline points="159,24 159,58 119,92 159,126" fill="none" stroke="#e9f2f3" stroke-opacity=".5" stroke-width="3" stroke-dasharray="4 5"/><circle cx="119" cy="92" r="13" fill="#0a1620" stroke="#e9f2f3" stroke-width="2"/><polygon points="113,87 125,87 119,99" fill="#e9f2f3"/><circle cx="159" cy="126" r="9" fill="none" stroke="#b197fc" stroke-width="2"/></svg>`}
 ];
 document.getElementById('grid').innerHTML=GAMES.map(g=>`<a class="game" href="${g.path}">${g.art}<div><h2>${g.title}</h2><p>${g.blurb}</p><div class="meta"><span>${g.players}</span><span>${g.time}</span></div></div></a>`).join('')
  +`<div class="game soon"><div><h2>More soon</h2><p>New games land here as they're built.</p></div></div>`;
