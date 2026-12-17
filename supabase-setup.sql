@@ -61,3 +61,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 -- my_player(), link_my_account(p_id, p_token), create_my_player(p_name): see migration "uptime_accounts"
 revoke execute on function public.register_player(text) from public, anon, authenticated;
+
+-- ===== Board games (Dec 16): see migration "board_game_rooms" =====
+-- bg_rooms, bg_members, bg_inbox, bg_acts; written only through bg_create_room, bg_join, bg_leave, bg_act, bg_host_push,
+-- which all check the player with uptime_check (account login or device key). Private game data is encrypted in the browser.

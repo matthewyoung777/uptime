@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep Drift</title>
+<meta name="description" content="A hidden-role party game for 5 to 10 players, each on their own phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&family=Rubik:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../common.css">
+<style>
+:root{color-scheme:dark;--bg:#0a1620;--panel:#132a38;--cell:#173444;--line:#24485b;--ink:#e9f2f3;--mut:#93adb6;--h:#4cc9f0;--r:#ff6b4a;--v:#b197fc;--h-t:#1d4f63;--r-t:#5a2b24;--v-t:#3a2f63}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:46px;border:0;border-radius:12px;padding:10px 18px;background:var(--r);color:#1a0b07;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--h);outline-offset:2px}
+select,input{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);padding:8px 12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="bgbar" data-bg-bar aria-label="Site"><a href="../../">Uptime</a><a href="../">Games</a></nav>
+<style>
+header{padding:18px 16px 8px;max-width:560px;margin:auto;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+header h1{font-size:34px;letter-spacing:.5px}
+header h1 span{color:var(--r)}
+header small{color:var(--mut)}
+main{max-width:560px;margin:auto;padding:0 16px 40px}
+.panel{background:var(--panel);border-radius:18px;padding:18px;margin-top:14px}
+.panel h2{font-size:26px;margin-bottom:8px}
+.mut{color:var(--mut)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.stat{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.stat b{color:var(--ink)}
+.pips span{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--r);margin-right:3px;vertical-align:-1px}
+.pips span.on{background:var(--r)}
+svg.map{display:block;width:100%;max-width:400px;margin:12px auto 0}
+svg .ic{fill:var(--mut);font-size:18px}
+svg .lb{font:700 9px "Chakra Petch",sans-serif;letter-spacing:.5px}
+.cards{display:flex;gap:12px;margin:14px 0}
+.card{flex:1;aspect-ratio:3/4;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#0a1620;font-weight:600;text-align:center;padding:10px;min-height:150px}
+.card big{font:700 28px "Chakra Petch",sans-serif}
+.card.h{background:var(--h)}.card.r{background:var(--r)}.card.v{background:var(--v)}
+button.card{border:0}
+.role{border-radius:16px;padding:18px;text-align:center;color:#0a1620;margin:10px 0}
+.role h3{font-size:30px;margin-bottom:6px}
+.role.crew{background:var(--h)}.role.mut{background:var(--r)}.role.void{background:var(--v)}
+.peek{width:100%;background:var(--cell);color:var(--ink);border:1px dashed var(--line)}
+.big{font-size:20px}
+.code{font:700 52px "Chakra Petch",sans-serif;letter-spacing:8px;color:var(--h);text-align:center;margin:6px 0}
+.list{list-style:none;padding:0;margin:10px 0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.tag{font-size:13px;padding:2px 10px;border-radius:99px;color:#0a1620;font-weight:600;background:var(--mut)}
+.tag.crew{background:var(--h)}.tag.mut{background:var(--r)}.tag.void{background:var(--v)}
+.log{font-size:14px;color:var(--mut);max-height:160px;overflow:auto;margin:0;padding-left:18px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details p,details li{color:var(--mut);font-size:15px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--mut);margin-top:8px}
+.foot{text-align:center;margin-top:22px}
+.foot button{font-size:14px;min-height:44px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+.err{color:var(--r);font-size:14px;margin-top:8px}
+.wait{border-left:3px solid var(--h);padding-left:12px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+</style>
+<header><h1>Deep <span>Drift</span></h1><small>5–10 players · one phone each</small></header>
+<main id="app"><div class="panel"><h2>Connecting…</h2><p class="mut">Setting up the bridge.</p></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../common.js"></script>
+<script>
+{
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROWS=9;
+const SPECIAL={'2,-1':'scan','6,2':'scan','5,1':'scan','3,1':'brig','6,-2':'brig','2,2':'drift','4,0':'drift','5,-3':'drift'};
+const ICON={scan:'◎',brig:'⊠',drift:'≈'};
+const EVT={scan:'Scanner',brig:'Brig',drift:'Ion drift'};
+const CARD={h:{name:'Haven',move:'Steer to port ←'},r:{name:'Raid',move:'Steer to starboard →'},v:{name:'Void',move:'Pull to centre'}};
+const ROLE={crew:{t:'Loyal Crew',team:'Crew',goal:'Get the Wayfarer to Haven Station: the left side of the bottom row.'},
+ mut:{t:'Mutineer',team:'Mutineers',goal:'Get the Wayfarer to the Raider Belt: the right side of the bottom row.'},
+ void:{t:'Voidborn',team:'Voidborn',goal:'Get the Wayfarer into the Singularity: the centre square of the bottom row. You win alone.'}};
+const MIX={5:[3,1],6:[3,2],7:[4,2],8:[4,3],9:[5,3],10:[5,4]};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const newDeck=()=>shuffle([...Array(14).fill('h'),...Array(14).fill('r'),...Array(7).fill('v')]);
+
+/* ---------- state ---------- */
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let SB=null,PLAYER=null,KEYS=null,privKey=null,code=null,pid=null;
+let G=null,PV=null,PL=[],INBOX=null,H=null,HG=null,isHost=false,lastSeq=-1,lostT=null,rt=null,pollT=null,kickT=null,syncQ=Promise.resolve(),pending=false;
+let ui={phase:'boot',join:'',err:'',busy:false,peek:false,off:'',nav:'',lost:false,quit:false,copied:false};
+const GAME='deep-drift';
+
+/* ---------- crypto: each phone has its own key; only the host can read actions, only you can read your role ---------- */
+const EC={name:'ECDH',namedCurve:'P-256'};
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const shared={};
+async function keyFor(pub){
+ if(!shared[pub]){const pk=await crypto.subtle.importKey('raw',unb64(pub),EC,false,[]);
+  shared[pub]=await crypto.subtle.deriveKey({name:'ECDH',public:pk},privKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+ return shared[pub];
+}
+async function enc(pub,obj){const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFor(pub),new TextEncoder().encode(JSON.stringify(obj)));return b64(iv)+'.'+b64(ct)}
+async function dec(pub,s){const [a,b]=s.split('.');
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(a)},await keyFor(pub),unb64(b));return JSON.parse(new TextDecoder().decode(pt))}
+async function loadKeys(){
+ let k=ls.get('dd_keys');
+ if(!k||!k.priv){const g=await crypto.subtle.generateKey(EC,true,['deriveKey']);
+  k={priv:await crypto.subtle.exportKey('jwk',g.privateKey),pub:b64(await crypto.subtle.exportKey('raw',g.publicKey))};ls.set('dd_keys',k)}
+ KEYS=k;privKey=await crypto.subtle.importKey('jwk',k.priv,EC,false,['deriveKey']);
+}
+
+/* ---------- server ---------- */
+async function rpc(fn,args){const {data,error}=await SB.rpc(fn,{...BG.auth(),...args});if(error)throw error;return data}
+function fail(e){
+ console.error(e);const m=String(e?.message||e);
+ ui.err=/No game|already started|full|Only the host|Not in this game/.test(m)?m.replace(/\.$/,'')+'.':/Not allowed/.test(m)?'Your sign-in expired. Reload the page and log in again.':'Connection problem. Check your signal and try again.';
+ ui.busy=false;render();
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+ try{const r=await BG.init();SB=r.SB;PLAYER=r.player;await loadKeys()}
+ catch(e){ui.phase='down';return render()}
+ ui.phase='ready';afterLogin();
+}
+function afterLogin(){
+ pid=PLAYER?.id||null;
+ const h=(location.hash.slice(1)||'').toUpperCase(),saved=ls.get('dd_room');
+ if(/^[A-Z]{4}$/.test(h))ui.join=h;
+ if(!PLAYER)return render();
+ if(saved&&saved.pid===pid&&(!/^[A-Z]{4}$/.test(h)||h===saved.code))return enter(saved.code);
+ if(/^[A-Z]{4}$/.test(h))return joinGame();
+ render();
+}
+async function login(mode){const p=await BG.ensurePlayer(mode);if(p){PLAYER=p;afterLogin()}}
+
+function enter(c){
+ stop();code=c;ls.set('dd_room',{code:c,pid});
+ G=null;PV=null;INBOX=null;PL=[];H=null;HG=null;isHost=false;lastSeq=-1;pending=false;ui.lost=false;ui.err='';
+ try{history.replaceState(null,'',location.pathname+location.search+'#'+c)}catch(e){}
+ rt=SB.channel('bg-'+c+'-'+Math.random().toString(36).slice(2,7));
+ for(const t of['bg_rooms','bg_members','bg_inbox','bg_acts'])rt.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'code=eq.'+c},kick);
+ rt.subscribe();
+ pollT=setInterval(kick,4000);
+ lostT=setTimeout(()=>{if(!G){ui.lost=true;render()}},10000);
+ kick();render();
+}
+function stop(){if(rt){try{SB.removeChannel(rt)}catch(e){}rt=null}clearInterval(pollT);clearTimeout(lostT)}
+function kick(){clearTimeout(kickT);kickT=setTimeout(()=>{syncQ=syncQ.then(sync).catch(e=>console.error(e))},120)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&code)kick()});
+
+async function sync(){
+ if(!code)return;const c=code;
+ const [r,m,i]=await Promise.all([
+  SB.from('bg_rooms').select('code,host,state,host_c').eq('code',c).maybeSingle(),
+  SB.from('bg_members').select('player_id,pub,joined_at,players(name)').eq('code',c),
+  SB.from('bg_inbox').select('c').eq('code',c).eq('player_id',pid).maybeSingle()]);
+ if(c!==code||r.error||m.error)return;
+ if(!r.data){G=null;ui.lost=true;return render()}
+ PL=m.data.map(x=>({pid:x.player_id,pub:x.pub,name:x.players?.name||'Player',t:x.joined_at})).sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
+ const room=r.data;
+ ui.moved=room.host===pid&&room.state.hostPub&&room.state.hostPub!==KEYS.pub;
+ if(ui.moved){G=null;return render()}
+ if(room.host===pid){
+  if(!isHost){isHost=true;HG={...room.state};
+   try{H=room.host_c?await dec(KEYS.pub,room.host_c):{seen:{}}}catch(e){H={seen:{}}}
+   H.seen=H.seen||{}}
+  G=HG;G.host=room.host;
+  if(pending)await push(true);
+  const a=await SB.from('bg_acts').select('player_id,c').eq('code',c);
+  if(!a.error)for(const x of a.data)await handle(x);
+ }else{G={...room.state,host:room.host}}
+ if(G.seq!==lastSeq){lastSeq=G.seq;ui.busy=false}
+ clearTimeout(lostT);ui.lost=false;
+ INBOX=i.data?.c||null;await openInbox();
+ render();
+}
+async function openInbox(){
+ if(!INBOX||!G?.hostPub)return;
+ try{const v=await dec(G.hostPub,INBOX);if(!PV||v.seq>=PV.seq||v.game!==PV.game)PV=v}catch(e){}
+}
+
+/* ---------- joining ---------- */
+async function hostGame(){
+ ui.busy=true;ui.err='';render();
+ try{const c=await rpc('bg_create_room',{p_game:GAME,p_pub:KEYS.pub});ui.busy=false;enter(c)}catch(e){fail(e)}
+}
+async function joinGame(){
+ const c=ui.join.trim().toUpperCase();
+ if(!/^[A-Z]{4}$/.test(c)){ui.err='Codes are 4 letters.';return render()}
+ ui.busy=true;ui.err='';render();
+ try{await rpc('bg_join',{p_code:c,p_pub:KEYS.pub});ui.busy=false;enter(c)}catch(e){fail(e)}
+}
+async function leave(){
+ const c=code;stop();code=null;G=null;PV=null;isHost=false;ui.quit=false;ui.err='';ls.del('dd_room');
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ render();
+ if(c)try{await rpc('bg_leave',{p_code:c})}catch(e){}
+}
+
+/* ---------- sending actions (encrypted to the host) ---------- */
+async function send(a){
+ if(ui.busy||!G)return;
+ a.id=Math.random().toString(36).slice(2);a.pid=pid;
+ ui.busy=true;ui.err='';render();
+ setTimeout(()=>{if(ui.busy){ui.busy=false;render()}},8000);
+ try{await rpc('bg_act',{p_code:code,p_c:await enc(G.hostPub,a)});kick()}catch(e){fail(e)}
+}
+
+/* ---------- host engine: runs only on the host's phone ---------- */
+const lastPV={};
+const pubOf=p=>PL.find(x=>x.pid===p)?.pub||(G.players||[]).find(x=>x.pid===p)?.pub;
+async function handle(d){
+ if(!d||!d.player_id||!d.c)return;const pub=pubOf(d.player_id);if(!pub)return;
+ let a;try{a=await dec(pub,d.c)}catch(e){return}
+ if(a.pid!==d.player_id||H.seen[d.player_id]===a.id)return;
+ H.seen[d.player_id]=a.id;
+ const changed=engine(a,G.players?G.players.findIndex(p=>p.pid===d.player_id):-1,d.player_id);
+ await push(changed);
+}
+async function push(changed){
+ const inbox=[],next={};
+ if(changed){G.seq=(G.seq||0)+1;G.deck=H.deck?H.deck.length:0;
+  if(G.players)for(let i=0;i<G.players.length;i++){
+   const p=G.players[i],role=H.roles[i],pub=pubOf(p.pid);
+   const pv={seq:G.seq,game:G.gameId||0,role,allies:role==='mut'?G.players.filter((q,k)=>k!==i&&H.roles[k]==='mut').map(q=>q.name):[],
+    hand:H.hands?.[i]||null,step:G.step,scans:H.scans?.[i]||[]};
+   const j=pub+JSON.stringify({...pv,seq:0});
+   if(lastPV[p.pid]!==j){next[p.pid]=j;inbox.push({player_id:p.pid,c:await enc(pub,pv)})}
+  }
+ }
+ try{
+  await rpc('bg_host_push',{p_code:code,p_state:changed||pending?JSON.parse(JSON.stringify(G)):null,p_host_c:await enc(KEYS.pub,H),p_inbox:inbox});
+  Object.assign(lastPV,next);pending=false;
+ }catch(e){if(changed)pending=true;console.error(e)}
+}
+function log(t){G.log=[t,...(G.log||[])].slice(0,30)}
+const NM=i=>G.players[i].name;
+function draw(){if(!H.deck.length){H.deck=shuffle(H.discard);H.discard=[];log('The navigation deck was reshuffled.')}return H.deck.pop()}
+function nextActive(i){const n=G.players.length;let j=i;do{j=(j+1)%n}while(G.players[j].brig);return j}
+function eligible(){
+ const el=G.players.map((q,k)=>k).filter(k=>k!==G.cap&&!G.players[k].brig);
+ const pool=el.filter(k=>k!==G.lastOff&&k!==G.lastNav);return pool.length>=2?pool:el;
+}
+function startGame(list){
+ const ps=list.slice(0,10);if(ps.length<5)return false;
+ const n=ps.length,[c,m]=MIX[n];
+ H={roles:shuffle([...Array(c).fill('crew'),...Array(m).fill('mut'),'void']),deck:newDeck(),discard:[],hands:{},passed:[],votes:{},scans:{},seen:H.seen||{}};
+ Object.assign(G,{status:'play',players:ps.map(p=>({pid:p.pid,name:p.name,pub:p.pub,brig:false})),phase:'board',cap:Math.floor(Math.random()*n),
+  off:null,nav:null,lastOff:null,lastNav:null,rejects:0,round:1,pos:{row:0,lane:0},path:['0,0'],voted:[],lastVote:null,played:null,auto:false,
+  event:null,target:null,driftMsg:'',log:[],winner:null,reveal:null,step:null,gameId:Date.now()});
+ log(`${NM(G.cap)} takes the first watch as captain.`);return true;
+}
+function nextRound(){G.round++;G.cap=nextActive(G.cap);Object.assign(G,{off:null,nav:null,event:null,target:null,auto:false,phase:'board',voted:[],step:null,driftMsg:''})}
+function play(c){
+ G.played=c;const p=G.pos;p.row++;
+ if(c==='h')p.lane--;else if(c==='r')p.lane++;else p.lane-=Math.sign(p.lane);
+ p.lane=Math.max(-3,Math.min(3,p.lane));G.path.push(p.row+','+p.lane);
+ log(`${G.auto?'The autopilot':NM(G.nav)} played ${CARD[c].name}.`);
+ G.event=null;G.step=null;
+ if(p.row===ROWS-1){G.winner=p.lane<0?'crew':p.lane>0?'mut':'void';G.phase='end';G.status='end';G.reveal=H.roles.slice();return}
+ G.event=SPECIAL[p.row+','+p.lane]||null;G.phase='result';
+}
+function tally(){
+ const P=G.players,yes=G.voted.filter(k=>H.votes[k]),no=G.voted.filter(k=>!H.votes[k]),ok=yes.length>no.length;
+ G.lastVote={ok,yes:yes.map(k=>P[k].name),no:no.map(k=>P[k].name)};
+ log(`${NM(G.off)} & ${NM(G.nav)}: ${ok?'approved':'rejected'} ${yes.length}–${no.length}.`);
+ if(ok){G.rejects=0;G.lastOff=G.off;G.lastNav=G.nav;G.phase='pass';G.step='cap';H.passed=[];H.hands={[G.cap]:[draw(),draw()]};return}
+ G.rejects++;
+ if(G.rejects>=3){G.rejects=0;G.auto=true;log('Three rejections in a row: the autopilot takes over.');play(draw());return}
+ G.cap=nextActive(G.cap);G.off=G.nav=null;G.phase='board';
+}
+function startEvent(){
+ const e=G.event;G.target=null;
+ if(e==='brig'&&G.players.filter(q=>!q.brig).length<=4){log('The brig is full. Nothing happens.');nextRound();return}
+ if(e==='drift'){const d=Math.random()<.5?-1:1,old=G.pos.lane;G.pos.lane=Math.max(-3,Math.min(3,old+d));
+  G.path.push(G.pos.row+','+G.pos.lane);
+  G.driftMsg=G.pos.lane===old?'The ship strains against the edge of the map and holds its lane.':`The ship drifts one lane to ${d<0?'port (left)':'starboard (right)'}.`;log('Ion drift: '+G.driftMsg)}
+ G.phase='event';
+}
+function engine(a,i,from){
+ const P=G.players;
+ switch(a.t){
+  case 'start': if(G.status!=='lobby'||from!==G.host)return false;return startGame(PL);
+  case 'again': if(G.status!=='end'||from!==G.host)return false;return startGame(P);
+  case 'nom':{ if(G.phase!=='board'||i!==G.cap)return false;const el=eligible();
+   if(!el.includes(a.o)||!el.includes(a.n)||a.o===a.n)return false;
+   G.off=a.o;G.nav=a.n;G.phase='vote';G.voted=[];H.votes={};return true}
+  case 'vote': if(G.phase!=='vote'||i<0||G.voted.includes(i))return false;
+   H.votes[i]=!!a.v;G.voted.push(i);if(G.voted.length===P.length)tally();return true;
+  case 'pick':{ if(G.phase!=='pass')return false;const who=G.step==='cap'?G.cap:G.step==='off'?G.off:G.nav;
+   if(i!==who||!H.hands[i]||(a.k!==0&&a.k!==1))return false;
+   const h=H.hands[i];delete H.hands[i];H.discard.push(h[1-a.k]);
+   if(G.step==='nav'){G.auto=false;play(h[a.k]);return true}
+   H.passed.push(h[a.k]);
+   if(G.step==='cap'){G.step='off';H.hands[G.off]=[draw(),draw()]}else{G.step='nav';H.hands[G.nav]=shuffle(H.passed.slice());H.passed=[]}
+   return true}
+  case 'target':{ if(G.phase!=='event'||i!==G.cap||G.target!=null||!['scan','brig'].includes(G.event))return false;
+   const k=a.k;if(!(k>=0&&k<P.length)||k===G.cap)return false;
+   if(G.event==='brig'){if(P[k].brig)return false;P[k].brig=true;log(`Captain ${NM(i)} threw ${NM(k)} in the brig.`)}
+   else{(H.scans[i]=H.scans[i]||[]).push({name:P[k].name,role:H.roles[k]});log(`Captain ${NM(i)} scanned ${NM(k)}.`)}
+   G.target=k;return true}
+  case 'cont':
+   if(G.phase==='result'){if(a.s!==G.seq)return false;if(G.event)startEvent();else nextRound();return true}
+   if(G.phase==='event'&&a.s===G.seq&&(G.event==='drift'||G.target!=null)){nextRound();return true}
+   return false;
+ }
+ return false;
+}
+
+/* ---------- drawing ---------- */
+function mapSVG(){
+ const C=44,W=7*C,Hh=ROWS*C;let g='';
+ for(let r=0;r<ROWS;r++)for(let l=-3;l<=3;l++){
+  const x=(l+3)*C,y=r*C;let f='var(--cell)';
+  if(r==ROWS-1)f=l<0?'var(--h-t)':l>0?'var(--r-t)':'var(--v-t)';
+  g+=`<rect x="${x+2}" y="${y+2}" width="${C-4}" height="${C-4}" rx="8" fill="${f}"/>`;
+  const sp=SPECIAL[r+','+l];if(sp)g+=`<text x="${x+C/2}" y="${y+C/2+6}" text-anchor="middle" class="ic">${ICON[sp]}</text>`;
+ }
+ const by=(ROWS-1)*C;
+ g+=`<text x="${1.5*C}" y="${by+C/2+3}" text-anchor="middle" class="lb" fill="var(--h)">HAVEN STATION</text>`;
+ g+=`<text x="${5.5*C}" y="${by+C/2+3}" text-anchor="middle" class="lb" fill="var(--r)">RAIDER BELT</text>`;
+ g+=`<circle cx="${3.5*C}" cy="${by+C/2}" r="13" fill="none" stroke="var(--v)" stroke-width="2"/><circle cx="${3.5*C}" cy="${by+C/2}" r="6" fill="var(--v)"/>`;
+ const pts=(G.path||[]).map(s=>{const [r,l]=String(s).split(',').map(Number);return `${(l+3)*C+C/2},${r*C+C/2}`}).join(' ');
+ g+=`<polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-opacity=".45" stroke-width="3" stroke-dasharray="4 5" stroke-linecap="round"/>`;
+ const sx=(G.pos.lane+3)*C+C/2,sy=G.pos.row*C+C/2;
+ g+=`<g transform="translate(${sx},${sy})"><circle r="17" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><polygon points="-8,-7 8,-7 0,10" fill="var(--ink)"/></g>`;
+ return `<svg class="map" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Star map, ship at row ${G.pos.row+1}">${g}</svg>
+ <div class="legend"><span>${ICON.scan} Scanner</span><span>${ICON.brig} Brig</span><span>${ICON.drift} Ion drift</span></div>`;
+}
+const rules=`<details><summary>How to play</summary>
+<p>Everyone secretly belongs to a faction. The <b style="color:var(--h)">Loyal Crew</b> want Haven Station (bottom left), the <b style="color:var(--r)">Mutineers</b> want the Raider Belt (bottom right), and the lone <b style="color:var(--v)">Voidborn</b> wants the Singularity (bottom centre).</p>
+<ol><li>The captain names a First Officer and a Navigator.</li>
+<li>Everyone votes on their own phone. Votes are revealed once all are in. If most say no, the captaincy passes on. After three rejections in a row the autopilot plays a random card.</li>
+<li>The captain and the First Officer each privately draw 2 cards and pass 1 to the Navigator. The Navigator plays 1 of those 2.</li>
+<li>The ship moves down one row. <b style="color:var(--h)">Haven</b> steers left, <b style="color:var(--r)">Raid</b> steers right, <b style="color:var(--v)">Void</b> pulls toward the centre.</li>
+<li>Special squares: ${ICON.scan} the captain secretly scans one player's faction; ${ICON.brig} the captain locks someone in the brig (they can't hold office but still vote); ${ICON.drift} the ship drifts one lane at random.</li></ol>
+<p>Whoever's destination the ship reaches on the bottom row wins. The deck holds 14 Haven, 14 Raid and 7 Void cards. Talk, accuse and bluff out loud.</p></details>`;
+
+const pn=i=>esc(G.players[i]?.name);
+const panel=(h,b='')=>`<div class="panel"><h2>${h}</h2>${b}</div>`;
+const errLine=()=>ui.err?`<p class="err" role="alert">${esc(ui.err)}</p>`:'';
+const dis=()=>ui.busy?'disabled':'';
+
+function home(){
+ if(!PLAYER)return `<div class="panel"><h2>Board the Wayfarer</h2><p class="mut">A game of trust and sabotage for 5–10 people. Everyone plays on their own phone.</p>
+ <p>Log in with your Uptime account, or create one. It takes a few seconds.</p>
+ <div class="row" style="margin-top:12px"><button data-act="signup">Create account</button><button class="ghost" data-act="login">Log in</button></div>
+ ${ui.join?`<p class="note">You'll join game <b>${esc(ui.join)}</b> once you're in.</p>`:''}${rules}</div>`;
+ return `<div class="panel"><h2>Board the Wayfarer</h2><p class="mut">A game of trust and sabotage for 5–10 people. Everyone plays on their own phone, in the same room or on a call.</p>
+ <p>Playing as <b>${esc(PLAYER.name)}</b></p>
+ <button data-act="host" style="width:100%;margin-top:6px" ${dis()}>Host a new game</button>
+ <label for="jc" style="margin-top:18px">Or join with a code</label>
+ <div class="row"><input id="jc" data-f="join" maxlength="4" value="${esc(ui.join)}" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px"><button class="ghost" data-act="join" ${dis()} style="flex:0 0 auto">Join</button></div>
+ ${errLine()}${rules}</div>`;
+}
+function inviteURL(){return location.origin+location.pathname+'#'+code}
+function lobby(){
+ const n=PL.length,host=G.host===pid,mix=MIX[Math.min(10,Math.max(5,n))];
+ return `<div class="panel"><p class="mut" style="text-align:center;margin:0">Game code</p><div class="code">${esc(code)}</div>
+ <p class="mut" style="text-align:center">Friends open this page and enter the code, or use the invite link.</p>
+ <button class="ghost" data-act="copy" style="width:100%">${ui.copied?'Link copied':'Copy invite link'}</button>
+ <p class="note" style="text-align:center;overflow-wrap:anywhere">${esc(inviteURL())}</p>
+ <ul class="list">${PL.map(p=>`<li><span>${esc(p.name)}${p.pid===pid?' <span class="mut">(you)</span>':''}</span>${p.pid===G.host?'<span class="tag">host</span>':''}</li>`).join('')}</ul>
+ <p class="note">${n} aboard${n<5?` · need ${5-n} more`:''}${n>10?' · only the first 10 will play':''}${n>=5?` · ${mix[0]} crew, ${mix[1]} mutineer${mix[1]>1?'s':''}, 1 Voidborn`:''}</p>
+ ${host?`<button data-act="start" style="width:100%;margin-top:10px" ${n<5||ui.busy?'disabled':''}>Deal secret roles and launch</button>`:`<p class="wait">Waiting for the host to launch…</p>`}
+ ${errLine()}${rules}</div>`;
+}
+function roleBox(){
+ if(!PV)return `<div class="panel"><p class="mut wait">Receiving your secret orders…</p></div>`;
+ if(!ui.peek)return `<div class="panel" style="padding:12px"><button class="peek" data-act="peek">Tap to see your secret role</button></div>`;
+ const R=ROLE[PV.role];
+ let extra=PV.role==='mut'?(PV.allies.length?`<p>Fellow mutineers: <b>${PV.allies.map(esc).join(', ')}</b></p>`:'<p>You are the only mutineer.</p>')
+  :PV.role==='void'?'<p>Nobody knows who you are.</p>':'<p>You don\'t know who else is loyal.</p>';
+ if(PV.scans.length)extra+=`<p class="mut">Your scans: ${PV.scans.map(s=>`${esc(s.name)} is ${ROLE[s.role].team}`).join('; ')}</p>`;
+ return `<div class="panel" style="padding:12px"><div class="role ${PV.role}"><h3>${R.t}</h3><p style="margin:0">${R.goal}</p></div>${extra}<button class="ghost" data-act="peek" style="width:100%">Hide</button></div>`;
+}
+function statusLine(){
+ return `<div class="stat"><span>Round <b>${G.round}</b></span><span>Captain <b>${pn(G.cap)}</b></span>
+ <span class="pips">Rejected ${[0,1,2].map(i=>`<span class="${i<G.rejects?'on':''}"></span>`).join('')}</span><span>Deck <b>${G.deck}</b></span></div>`;
+}
+function stage(me){
+ const P=G.players,cap=G.cap===me;
+ switch(G.phase){
+ case 'board':{
+  if(!cap)return panel(`Captain ${pn(G.cap)} is choosing officers`,`<p class="mut wait">Talk it over. The captain picks a First Officer and a Navigator.</p>`);
+  const el=P.map((q,k)=>k).filter(k=>k!==G.cap&&!P[k].brig);let pool=el.filter(k=>k!==G.lastOff&&k!==G.lastNav);if(pool.length<2)pool=el;
+  const opts=v=>`<option value="">Choose…</option>`+pool.map(k=>`<option value="${k}" ${String(k)===v?'selected':''}>${pn(k)}</option>`).join('');
+  return panel('You are the captain',`<p class="mut">Pick your officers. Last round's officers can't serve twice in a row.</p>
+  <div class="row"><div><label for="off">First Officer</label><select id="off" data-f="off">${opts(ui.off)}</select></div><div><label for="nav">Navigator</label><select id="nav" data-f="nav">${opts(ui.nav)}</select></div></div>
+  ${errLine()}<button data-act="nom" style="width:100%;margin-top:12px" ${dis()}>Propose to the crew</button>`);
+ }
+ case 'vote':{
+  const voted=G.voted.includes(me),left=P.map((q,k)=>k).filter(k=>!G.voted.includes(k));
+  return panel('Crew vote',`<p class="big">Captain <b>${pn(G.cap)}</b> proposes <b style="color:var(--h)">${pn(G.off)}</b> as First Officer and <b style="color:var(--h)">${pn(G.nav)}</b> as Navigator.</p>
+  ${voted?`<p class="wait mut">Vote cast. Waiting for ${left.map(pn).join(', ')}.</p>`:`<div class="row"><button data-act="vote" data-v="1" ${dis()}>Approve</button><button class="ghost" data-act="vote" data-v="0" ${dis()}>Reject</button></div>`}
+  <p class="note">Ties count as rejected. Brigged players vote too.</p>`);
+ }
+ case 'pass':{
+  const who=G.step==='cap'?G.cap:G.step==='off'?G.off:G.nav,title=G.step==='cap'?'Captain':G.step==='off'?'First Officer':'Navigator';
+  const prog=`<p class="note">Captain ${pn(G.cap)} ${G.step==='cap'?'…':'✓'} → Officer ${pn(G.off)} ${G.step==='nav'?'✓':G.step==='off'?'…':''} → Navigator ${pn(G.nav)}</p>`;
+  if(who!==me)return panel(`${title} ${pn(who)} is choosing`,`<p class="mut wait">${G.step==='nav'?'The Navigator is picking which card to play.':'A card is being passed to the Navigator.'}</p>${prog}`);
+  if(!PV?.hand||PV.step!==G.step)return panel('Drawing your cards…','<p class="mut wait">One moment.</p>');
+  const msg=G.step==='nav'?'These are the two cards passed to you. Tap the one to <b>play</b>. The other is discarded unseen.':'Tap the card to <b>pass to the Navigator</b>. The other is discarded unseen.';
+  return panel(`You are the ${title}`,`<p class="mut">${msg}</p><div class="cards">${PV.hand.map((c,k)=>`<button class="card ${c}" data-act="pick" data-k="${k}" ${dis()}><big>${CARD[c].name}</big><span>${CARD[c].move}</span></button>`).join('')}</div><p class="note">Keep your screen hidden. You may lie about what you saw.</p>${prog}`);
+ }
+ case 'result':{
+  const c=G.played,by=G.auto?'The autopilot took over and played':`Navigator ${pn(G.nav)} played`;
+  const v=G.lastVote&&!G.auto?`<p class="note">Vote: ✓ ${G.lastVote.yes.map(esc).join(', ')||'none'} · ✗ ${G.lastVote.no.map(esc).join(', ')||'none'}</p>`:'';
+  return panel(by,`<div class="cards" style="max-width:160px;margin:14px auto"><div class="card ${c}"><big>${CARD[c].name}</big><span>${CARD[c].move}</span></div></div>${v}
+  <button data-act="cont" style="width:100%" ${dis()}>${G.event?`${ICON[G.event]} Resolve ${EVT[G.event]}`:'Next round'}</button><p class="note">Anyone can continue once you've talked it over.</p>`);
+ }
+ case 'event':{
+  const e=G.event;
+  if(e==='drift')return panel(`${ICON.drift} Ion drift`,`<p class="mut">${esc(G.driftMsg)}</p><button data-act="cont" style="width:100%" ${dis()}>Next round</button>`);
+  if(G.target==null){
+   if(!cap)return panel(`${ICON[e]} ${EVT[e]}`,`<p class="mut wait">Captain ${pn(G.cap)} is choosing who to ${e==='scan'?'scan':'lock in the brig'}.</p>`);
+   const others=P.map((q,k)=>k).filter(k=>k!==G.cap&&(e==='scan'||!P[k].brig));
+   return panel(`${ICON[e]} ${EVT[e]}`,`<p class="mut">${e==='scan'?'Choose a player to scan. Only you will see their faction.':'Choose a player to lock in the brig for the rest of the game.'}</p>
+   <ul class="list">${others.map(k=>`<li><span>${pn(k)}${P[k].brig?' <span class="mut">(brig)</span>':''}</span><button class="ghost" data-act="target" data-k="${k}" ${dis()}>Choose</button></li>`).join('')}</ul>`);
+  }
+  let body=e==='scan'?`<p class="mut">Captain ${pn(G.cap)} scanned <b>${pn(G.target)}</b>.</p>`:`<p class="mut"><b>${pn(G.target)}</b> is in the brig.</p>`;
+  if(e==='scan'&&cap&&PV?.scans?.length){const s=PV.scans[PV.scans.length-1];body+=`<div class="role ${s.role}"><h3>${esc(s.name)}</h3><p style="margin:0">Faction: <b>${ROLE[s.role].team}</b></p></div><p class="note">Only you can see this. It stays in your role panel.</p>`}
+  return panel(`${ICON[e]} ${EVT[e]}`,body+`<button data-act="cont" style="width:100%" ${dis()}>Next round</button>`);
+ }
+ case 'end':{
+  const w=G.winner,place=w==='crew'?'Haven Station':w==='mut'?'the Raider Belt':'the Singularity';
+  return `<div class="panel"><div class="role ${w}"><h3>${ROLE[w].team} win!</h3><p style="margin:0">The Wayfarer reached ${place}.</p></div>
+  <ul class="list">${P.map((q,k)=>`<li><span>${esc(q.name)}${q.brig?' <span class="mut">(brig)</span>':''}</span><span class="tag ${G.reveal[k]}">${ROLE[G.reveal[k]].t}</span></li>`).join('')}</ul>
+  ${G.host===pid?`<button data-act="again" style="width:100%" ${dis()}>Play again with the same crew</button>`:'<p class="wait mut">The host can start another round.</p>'}</div>`;
+ }}
+ return '';
+}
+function logBox(){return G.log?.length?`<div class="panel"><h3 style="font-size:18px;margin-bottom:6px">Ship's log</h3><ol class="log">${G.log.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div>`:''}
+function foot(){return `<div class="foot"><button class="ghost" data-act="leave">${ui.quit?(G&&G.host===pid&&G.status==='lobby'?'Tap again to close this game':'Tap again to leave'):'Leave game'}</button></div>`}
+
+function view(){
+ if(ui.phase==='boot')return panel('Connecting…','<p class="mut">Setting up the bridge.</p>');
+ if(ui.phase==='down')return panel('Can\'t reach the game server','<p class="mut">Check your connection and reload the page.</p>');
+ if(!code)return home();
+ if(ui.moved)return panel('Hosted from another device','<p class="mut">You started this game on a different phone or browser. Open the game there to keep it running, or leave and host a new one.</p>')+foot();
+ if(!G)return panel(ui.lost?'Can\'t find that game':'Joining…',ui.lost?'<p class="mut">The host may have closed it, or it ended more than two days ago.</p>'+foot():'<p class="mut wait">Connecting to the room.</p>');
+ if(G.status==='lobby')return lobby()+foot();
+ const me=G.players.findIndex(p=>p.pid===pid);
+ if(me<0)return panel('Game in progress','<p class="mut">This game started without you.</p>')+foot();
+ const top=G.phase==='end'?'':roleBox();
+ return top+stage(me)+`<div class="panel">${statusLine()}${mapSVG()}${rules}</div>`+logBox()+foot();
+}
+function render(){
+ const f=document.activeElement?.dataset?.f;
+ app.innerHTML=view();
+ if(f){const el=app.querySelector(`[data-f="${f}"]`);if(el&&el.tagName==='INPUT'){el.focus();const v=el.value.length;try{el.setSelectionRange(v,v)}catch(e){}}}
+}
+
+/* ---------- input ---------- */
+app.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+ const a=b.dataset.act;if(a!=='leave')ui.quit=false;
+ if(a==='signup'||a==='login')return login(a);
+ if(a==='host')return hostGame();
+ if(a==='join')return joinGame();
+ if(a==='leave'){if(!ui.quit){ui.quit=true;return render()}return leave()}
+ if(a==='peek'){ui.peek=!ui.peek;return render()}
+ if(a==='copy'){try{await navigator.clipboard.writeText(inviteURL());ui.copied=true}catch(err){ui.copied=false}render();setTimeout(()=>{ui.copied=false;render()},2500);return}
+ if(a==='start')return send({t:'start'});
+ if(a==='again'){ui.peek=false;return send({t:'again'})}
+ if(a==='nom'){if(ui.off===''||ui.nav===''||ui.off===ui.nav){ui.err='Pick two different people.';return render()}ui.err='';const o=+ui.off,n=+ui.nav;ui.off=ui.nav='';return send({t:'nom',o,n})}
+ if(a==='vote')return send({t:'vote',v:b.dataset.v==='1'});
+ if(a==='pick')return send({t:'pick',k:+b.dataset.k});
+ if(a==='target')return send({t:'target',k:+b.dataset.k});
+ if(a==='cont')return send({t:'cont',s:G.seq});
+});
+app.addEventListener('input',e=>{if(e.target.dataset.f==='join')ui.join=e.target.value});
+app.addEventListener('change',e=>{const f=e.target.dataset.f;if(f==='off'||f==='nav')ui[f]=e.target.value});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='join')joinGame()});
+boot();
+}
+</script>
+</body>
+</html>

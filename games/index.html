@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+:root{color-scheme:dark;--bg:#071420;--bg2:#0d2033;--panel:#16283d;--line:#24405e;--ink:#e6f4ff;--mute:#8fb0c9;--cy:#4fe3f0;--acc:#ff5d73}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background-image:linear-gradient(180deg,#0b2338 0,var(--bg) 420px)}
+h1,h2{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0}
+main{max-width:1080px;margin:0 auto;padding:8px 16px 60px}
+.hero h1{font-size:clamp(38px,7vw,58px)}.hero h1 span{color:var(--cy)}
+.hero p{color:var(--mute);max-width:60ch;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:26px}
+.game{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;color:inherit;text-decoration:none}
+a.game:hover{border-color:var(--cy)}
+a.game:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+.game svg{display:block;width:100%;height:auto;background:#0a1620}
+.game div{padding:16px 18px 18px}
+.game h2{font-size:26px}
+.game p{color:var(--mute);margin:6px 0 10px;font-size:15px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta span{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.soon{border-style:dashed;justify-content:center;align-items:center;text-align:center;min-height:220px}
+.soon p{max-width:26ch}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="bgbar" data-bg-bar aria-label="Site"><a href="../">Uptime</a><a href="./">Games</a></nav>
+<main>
+ <section class="hero"><h1>Game <span>night</span></h1><p>Multiplayer board games for the same crew as Uptime. Everyone plays on their own phone with the same account they use for Uptime.</p></section>
+ <section class="grid" id="grid" aria-label="Games"></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="common.js"></script>
+<script>
+{
+/* Add a game here: give it a folder under games/ with its own index.html. */
+const GAMES=[
+ {path:'deep-drift/',title:'Deep Drift',blurb:'Hidden roles aboard a starship. Loyal crew, mutineers and a lone Voidborn secretly steer toward their own destination.',players:'5–10 players',time:'30–45 min',
+  art:`<svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" fill="#0a1620"/>${[...Array(7)].map((_,c)=>[...Array(4)].map((_,r)=>`<rect x="${22+c*40}" y="${10+r*34}" width="34" height="28" rx="6" fill="${r===3?(c<3?'#1d4f63':c>3?'#5a2b24':'#3a2f63'):'#173444'}"/>`).join('')).join('')}<polyline points="159,24 159,58 119,92 159,126" fill="none" stroke="#e9f2f3" stroke-opacity=".5" stroke-width="3" stroke-dasharray="4 5"/><circle cx="119" cy="92" r="13" fill="#0a1620" stroke="#e9f2f3" stroke-width="2"/><polygon points="113,87 125,87 119,99" fill="#e9f2f3"/><circle cx="159" cy="126" r="9" fill="none" stroke="#b197fc" stroke-width="2"/></svg>`}
+];
+document.getElementById('grid').innerHTML=GAMES.map(g=>`<a class="game" href="${g.path}">${g.art}<div><h2>${g.title}</h2><p>${g.blurb}</p><div class="meta"><span>${g.players}</span><span>${g.time}</span></div></div></a>`).join('')
+ +`<div class="game soon"><div><h2>More soon</h2><p>New games land here as they're built.</p></div></div>`;
+BG.init().catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # Uptime — standalone version
 
+The site also has a **Games** section at `games/`: multiplayer board games that use the same accounts. Each game lives in its own folder (`games/deep-drift/`), shares sign-in through `games/common.js`, and is listed on `games/index.html` — add new games to the `GAMES` list there.
+
 Six daily data center word games for your team. No Claude account needed: the first time someone opens the page, they type a name and they're in. Scores, Debug tags, votes and the leaderboard are shared through your Supabase project **uptime** (`wivnbhsowhojhtsoybnc`), which is already set up.
 
 ## Put it on GitHub Pages (about 5 minutes)

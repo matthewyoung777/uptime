@@ -1,0 +1,23 @@
+/* Shared pieces for the Games section: the site bar and the sign-in dialog. Each game keeps its own look. */
+.bgbar{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;max-width:1080px;margin:0 auto;padding:12px 16px;font:500 15px Rubik,Inter,system-ui,sans-serif}
+.bgbar a{color:#8fb0c9;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.bgbar a:hover{color:#e6f4ff}
+.bgbar-sp{flex:1}
+.bgbar-who{color:#e6f4ff;font-weight:600}
+.bgbar button{min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid #24405e;background:transparent;color:#e6f4ff;font:inherit;cursor:pointer}
+.bgbar button:hover{border-color:#4fe3f0}
+.bgm{position:fixed;inset:0;z-index:50;background:#020a12cc;display:grid;place-items:center;padding:16px;backdrop-filter:blur(3px)}
+.bgm[hidden]{display:none}
+.bgm-card{width:min(420px,100%);background:#16283d;border:1px solid #24405e;border-radius:20px;padding:22px;color:#e6f4ff;font:16px/1.5 Rubik,Inter,system-ui,sans-serif;box-shadow:0 20px 60px #0008}
+.bgm-card h2{font:700 26px/1.1 "Chakra Petch",sans-serif;margin:0 0 6px}
+.bgm-sub{color:#8fb0c9;margin:0 0 8px;font-size:15px}
+.bgm-card label{display:block;font-size:14px;color:#8fb0c9;margin:12px 0 4px}
+.bgm-card input{width:100%;box-sizing:border-box;min-height:46px;border-radius:12px;border:1.5px solid #24405e;background:#0d2033;color:#e6f4ff;padding:8px 12px;font:inherit;font-size:16px}
+.bgm-card [hidden]{display:none!important}
+.bgm-err{min-height:20px;color:#ff5d73;font-size:14px;margin:10px 0 0}
+.bgm-err.good{color:#3cff8f}
+.bgm-go{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:999px;background:#4fe3f0;color:#04202a;font:700 16px Rubik,Inter,sans-serif;cursor:pointer}
+.bgm-go:disabled{opacity:.5}
+.bgm-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:10px}
+.bgm-links button{background:none;border:0;color:#8fb0c9;font:inherit;font-size:14px;min-height:40px;cursor:pointer;text-decoration:underline}
+.bgm-card input:focus-visible,.bgm-card button:focus-visible,.bgbar a:focus-visible,.bgbar button:focus-visible{outline:3px solid #4fe3f0;outline-offset:2px}
