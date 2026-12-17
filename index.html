@@ -136,7 +136,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 .tm .xp{font:700 18px 'Share Tech Mono',monospace;color:var(--gr);text-align:right}.tm .xp small{display:block;font:12px Rubik,sans-serif;color:var(--mute)}
 @media(max-width:700px){.tm{grid-template-columns:minmax(0,1fr) auto auto}.tm .gl{grid-column:1/-1;grid-row:2}}
 </style>
-  <section id="hubPost" hidden><h3 style="margin-top:26px;font-size:22px">Last Ransomware round</h3><p class="lede" style="margin-top:4px">Here's how every note did, and who took the golden rack. Everyone else stays anonymous.</p><div id="hubPostBody"></div><button class="btn" data-v="debug" data-dvgo="post" style="margin-top:4px">See all past rounds</button></section>
+  <section id="hubPost" hidden><h3 style="margin-top:26px;font-size:22px">Last Ransomware round</h3><p class="lede" style="margin-top:4px">Here's how every note did, and who was crowned Mastermind. Everyone else stays anonymous.</p><div id="hubPostBody"></div><button class="btn" data-v="debug" data-dvgo="post" style="margin-top:4px">See all past rounds</button></section>
   <h3 style="margin-top:26px;font-size:22px">Team today</h3><p class="lede" style="margin-top:4px">Everyone's progress on today's shift. A light turns on when someone finishes a game.</p><div class="team" id="teamToday"></div>
   <div hidden><h3>Bonus game</h3><div class="games" id="bgames"></div></div>
 </section>
@@ -423,7 +423,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
     </div>
   </div>
   <div id="dv-vote" hidden><div class="prompt" id="votePrompt" hidden><span class="tk" id="vtk"></span><div><small id="vdate"></small><h2 id="vtext"></h2></div></div><p class="lede" id="voteLede"></p><div id="voteBody"></div></div>
-  <div id="dv-post" hidden><p class="lede">Each day's notes are voted on the next day. When that vote closes at midnight, the results go up here. The note with the most votes wins the golden rack, and only its author is revealed. Every other note stays anonymous. It takes at least 2 votes and a clear lead, so a tie means no golden rack that day.</p><div id="resBody"></div></div>
+  <div id="dv-post" hidden><p class="lede">Each day's notes are voted on the next day. When that vote closes at midnight, the results go up here. The note with the most votes makes its author the day's Mastermind, the only author revealed. Every other note stays anonymous. It takes at least 2 votes and a clear lead, so a tie means no Mastermind that day.</p><div id="resBody"></div></div>
 </section>
 
 <style>
@@ -562,10 +562,10 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
         <li>RAID Array: <b>up to +35</b>, more for fewer guesses</li>
         <li>Cable Sort: <b>+15 to +30</b>, more for fewer mistakes</li>
         <li>Overheat: <b>+5 to +30</b>, based on score</li><li>Tab Complete: <b>+5 to +30</b>, based on score</li>
-        <li>Ransomware: <b>+10</b> per note, <b>+5</b> for voting, <b>+15</b> per vote received, <b>+50</b> for a golden rack (at least 2 votes, no tie)</li>
+        <li>Ransomware: <b>+10</b> per note, <b>+5</b> for voting, <b>+15</b> per vote received, <b>+50</b> for being Mastermind (at least 2 votes, no tie)</li>
         <li>Password Policy: <b>+3 to +30</b>, more for fewer wrong guesses and hints</li><li>Full shift (all six games in a day): <b>+20</b></li><li>A RAID Array you don't finish: <b>+5</b>, plus <b>+4</b> per word solved</li>
         <li>Uptime streak: <b>+5</b> per day in a row, up to +25 a day</li></ul>
-        <p class="tip">Votes on your Ransomware notes and golden racks count once the next day's vote closes.</p></div>
+        <p class="tip">Votes on your Ransomware notes and Mastermind wins count once the next day's vote closes.</p></div>
       <div class="box"><h3>Your name</h3><p class="tip" style="margin:0 0 12px">You show up on the Board and in Debug as <b id="meName" style="color:var(--ink)">…</b>.</p><button class="btn" id="renameBtn">Change name</button></div>
       <div class="box" id="resetBox"><h3>Reset my progress</h3><p class="tip" style="margin:0 0 12px">Erases your XP, level, streak, badges, past results, Ransomware notes and votes. Games you've already played today stay played, so they can't be replayed for XP. This can't be undone.</p><div id="resetUI"><button class="btn" id="resetAsk" style="border-color:var(--acc);color:var(--acc)">Reset my progress</button></div></div>
     </div>
@@ -699,7 +699,7 @@ const mustVote=(u,k)=>{if(k<VSTART)return false;const r=roundAt(k);return!!r&&no
 const rwDone=(u,k)=>!!notes[u]?.d?.[k]?.w?.length&&!mustVote(u,k);
 const closedR=(k,vr=voteRound())=>k<today&&!!vr&&k<vr;
 const tally=k=>{const c={};for(const[u,v]of Object.entries(votes)){const t=v?.d?.[k];if(t&&t!==u)c[t]=(c[t]||0)+1}return c};
-/* golden rack: at least 2 votes and nobody tied for the lead */
+/* Mastermind: at least 2 votes and nobody tied for the lead */
 const goldOf=(c,u)=>{const v=c[u]||0,vals=Object.values(c),max=Math.max(0,...vals);return v>=2&&v===max&&vals.filter(x=>x===max).length===1};
 function sdOf(u){const d={...(scores[u]?.d||{})};if(u===me)d[today]={...(d[today]||{}),...T.res};return d}
 function stats(u){
@@ -717,7 +717,7 @@ function stats(u){
   const cast=Object.keys(votes[u]?.d||{}).length;xp+=5*cast;if(Object.entries(votes[u]?.t||{}).some(([k,t])=>votes[u]?.d?.[k]&&dk(new Date(t))===today))xpT+=5;
   let streak=0,k=set.has(today)?today:prevDay(today);while(set.has(k)){streak++;k=prevDay(k)}
   return{xp,xpT,lv:levelOf(xp),notes:nn,got,wins,unan,best,streak,cast,full,raidOK,psB,tcB,pwOK,lbBal,pgB,csP,ohB,live:set.has(today)}}
-const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Full shift","Play every main game in a day",s=>s.full>=1],["Week on the floor","7 full shifts",s=>s.full>=7],["RAID rebuilt","Rebuild all 3 drives in RAID array",s=>s.raidOK>=1],["Clean patch","Solve Cable Sort with no mistakes",s=>s.csP>=1],["Ice cold","Score 3,000 in Overheat",s=>s.ohB>=3000],["Autocomplete","Score 1,000 in Tab Complete",s=>s.tcB>=1000],["Strong password","Crack all 5 passwords in a day",s=>s.pwOK>=1],["First +1","Get a vote on a Ransomware note",s=>s.got>=1],["Golden rack","Win a day of Ransomware",s=>s.wins>=1],["Unanimous","Win every Ransomware vote cast in a day",s=>s.unan>=1],["Three nines","3-day uptime streak",s=>s.best>=3],["Five nines","7-day uptime streak",s=>s.best>=7],["Root access","Reach Root",s=>s.lv>=10]];
+const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Full shift","Play every main game in a day",s=>s.full>=1],["Week on the floor","7 full shifts",s=>s.full>=7],["RAID rebuilt","Rebuild all 3 drives in RAID array",s=>s.raidOK>=1],["Clean patch","Solve Cable Sort with no mistakes",s=>s.csP>=1],["Ice cold","Score 3,000 in Overheat",s=>s.ohB>=3000],["Autocomplete","Score 1,000 in Tab Complete",s=>s.tcB>=1000],["Strong password","Crack all 5 passwords in a day",s=>s.pwOK>=1],["First +1","Get a vote on a Ransomware note",s=>s.got>=1],["Mastermind","Win a day of Ransomware",s=>s.wins>=1],["Unanimous","Win every Ransomware vote cast in a day",s=>s.unan>=1],["Three nines","3-day uptime streak",s=>s.best>=3],["Five nines","7-day uptime streak",s=>s.best>=7],["Root access","Reach Root",s=>s.lv>=10]];
 let my=stats(me),P=perks(0);
 
 /* ---------- nav ---------- */
@@ -1058,7 +1058,7 @@ $("#voteBody").addEventListener("click",e=>{const b=e.target.closest("[data-vote
 function pastDays(){const vr=voteRound(),s=new Set();for(const n of Object.values(notes))for(const k of Object.keys(n?.d||{}))if(closedR(k,vr))s.add(k);return[...s].sort().reverse()}
 function postDay(k,gold,head){const list=notesOn(k),c=tally(k);list.sort((a,b)=>(c[b.u]||0)-(c[a.u]||0));
   return `<div class="day"><div class="prompt"><span class="tk">${esc(ticketFor(k))}</span><div><small>${esc(nice(k))} · ransom demand</small><h2>${esc(promptFor(k))}</h2></div></div><div class="grid">${list.map(n=>{const v=c[n.u]||0,win=goldOf(c,n.u),g=gold[n.u]?"gold":"";
-    return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${n.u===me?"You":win?esc(nm(n.u)):"Anonymous"}</span><span>${win?'<span class="crown">★ Golden rack</span> ':""}${v} vote${v===1?"":"s"}</span></div></article>`}).join("")}</div></div>`}
+    return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${n.u===me?"You":win?esc(nm(n.u)):"Anonymous"}</span><span>${win?'<span class="crown">★ Mastermind</span> ':""}${v} vote${v===1?"":"s"}</span></div></article>`}).join("")}</div></div>`}
 function renderPost(){const days=pastDays().slice(0,14),gold={};for(const u of Object.keys(notes))gold[u]=stats(u).lv>=9;
   const hp=$("#hubPost");if(hp){hp.hidden=!days.length;if(days.length)$("#hubPostBody").innerHTML=postDay(days[0],gold,false)}
   if(!days.length){$("#resBody").innerHTML=`<div class="blank">No finished rounds yet. Each day's notes are voted on the next day, and results show up here once that vote closes.</div>`;return}
@@ -1106,11 +1106,11 @@ function renderBoard(){
     <td class="${o.r.cs?(o.r.cs.ok?"gd":"bd"):"dim"}">${o.r.cs?(o.r.cs.ok?(o.r.cs.m?o.r.cs.m+" miss":"Clean"):"Outage"):"–"}</td>
     <td class="r ${o.r.oh?"":"dim"}">${o.r.oh?o.r.oh.s.toLocaleString():"–"}</td><td class="r ${o.r.tc?"":"dim"}">${o.r.tc?o.r.tc.s.toLocaleString():"–"}</td><td class="${o.r.pw?(o.r.pw.ok?"gd":"bd"):"dim"}">${o.r.pw?`${o.r.pw.n}/5${o.r.pw.pts!=null?` · ${o.r.pw.pts}`:""}`:"–"}</td><td class="${o.n?"gd":"dim"}">${o.n?"Sent":"–"}</td><td class="r">${o.sx}</td></tr>`).join("")}</tbody></table>`:`<div class="blank">No one has played today yet. Be the first on shift.</div>`;
   const all=players().map(u=>({u,...stats(u)})).filter(o=>o.xp>0).sort((a,b)=>b.xp-a.xp);
-  $("#allB").innerHTML=all.length?`<table class="tbl"><thead><tr><th>#</th><th>Engineer</th><th>Level</th><th class="r">XP</th><th class="r">Full shifts</th><th class="r">Golden racks</th><th class="r">Streak</th></tr></thead><tbody>${all.map((o,i)=>`<tr class="${o.u===me?"me":""}"><td class="rank">${String(i+1).padStart(2,"0")}</td><td class="${o.lv>=10?"rootglow":""}">${esc(nm(o.u))}</td><td>${o.lv+1} · ${esc(LEVELS[o.lv][0])}</td><td class="r">${o.xp.toLocaleString()}</td><td class="r">${o.full}</td><td class="r">${o.wins}</td><td class="r">${o.streak}d</td></tr>`).join("")}</tbody></table>`:`<div class="blank">The all-time board fills in as people play.</div>`}
+  $("#allB").innerHTML=all.length?`<table class="tbl"><thead><tr><th>#</th><th>Engineer</th><th>Level</th><th class="r">XP</th><th class="r">Full shifts</th><th class="r">Mastermind wins</th><th class="r">Streak</th></tr></thead><tbody>${all.map((o,i)=>`<tr class="${o.u===me?"me":""}"><td class="rank">${String(i+1).padStart(2,"0")}</td><td class="${o.lv>=10?"rootglow":""}">${esc(nm(o.u))}</td><td>${o.lv+1} · ${esc(LEVELS[o.lv][0])}</td><td class="r">${o.xp.toLocaleString()}</td><td class="r">${o.full}</td><td class="r">${o.wins}</td><td class="r">${o.streak}d</td></tr>`).join("")}</tbody></table>`:`<div class="blank">The all-time board fills in as people play.</div>`}
 function renderXP(){const nx=LEVELS[my.lv+1],cur=LEVELS[my.lv][1],pct=nx?Math.round(100*(my.xp-cur)/(nx[1]-cur)):100;
   $("#xps").innerHTML=`<span class="lv">Lv ${my.lv+1} · <b>${esc(LEVELS[my.lv][0])}</b></span><span class="meter"><i style="width:${pct}%"></i></span><small>${nx?`${my.xp.toLocaleString()} / ${nx[1].toLocaleString()} XP`:`${my.xp.toLocaleString()} XP · max level`}</small><span class="streak ${my.live?"on":""}"><i></i>${my.streak}-day streak</span>`;
   $("#hero").innerHTML=`<div class="t">Level ${my.lv+1} of ${LEVELS.length}</div><h2 class="${my.lv>=10?"rootglow":""}">${esc(LEVELS[my.lv][0])}</h2><div class="rowx"><span>${my.xp.toLocaleString()} XP</span><span>${nx?`${(nx[1]-my.xp).toLocaleString()} XP to ${esc(nx[0])}`:"Max level. You are root."}</span></div><div class="meter"><i style="width:${pct}%"></i></div>${nx?`<div class="next">Next promotion unlocks: <b>${esc(nx[2])}</b></div>`:""}
-    <div class="stats"><div><b>${my.streak}d</b><span>Uptime streak</span></div><div><b>${my.best}d</b><span>Best streak</span></div><div><b>${my.full}</b><span>Full shifts</span></div><div><b>${my.psB<99?my.psB+"/10":"–"}</b><span>Best stream</span></div><div><b>${my.ohB.toLocaleString()}</b><span>Best Overheat</span></div><div><b>${my.wins}</b><span>Golden racks</span></div></div>`;
+    <div class="stats"><div><b>${my.streak}d</b><span>Uptime streak</span></div><div><b>${my.best}d</b><span>Best streak</span></div><div><b>${my.full}</b><span>Full shifts</span></div><div><b>${my.psB<99?my.psB+"/10":"–"}</b><span>Best stream</span></div><div><b>${my.ohB.toLocaleString()}</b><span>Best Overheat</span></div><div><b>${my.wins}</b><span>Mastermind wins</span></div></div>`;
   $("#ladder").innerHTML=LEVELS.map((l,i)=>`<li class="${i<my.lv?"got":i===my.lv?"got cur":""}"><span class="d"></span><span><b>${i+1} · ${esc(l[0])}</b><small>${esc(l[2])}</small></span><span class="x">${l[1].toLocaleString()} XP</span></li>`).join("");
   $("#badges").innerHTML=BADGES.map(b=>{const g=b[2](my);return `<div class="bd ${g?"got":""}"><b>${esc(b[0])}</b><span>${g?"Earned · ":""}${esc(b[1])}</span></div>`}).join("")}
 function checkPromo(){const k="uptime-lv-"+me,last=ls.get(k);if(last!==null&&my.lv>last)toast(`Promoted to ${LEVELS[my.lv][0]}`,`Unlocked: ${LEVELS[my.lv][2]}`);ls.set(k,my.lv)}
