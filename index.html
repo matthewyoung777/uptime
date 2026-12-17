@@ -136,7 +136,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 .tm .xp{font:700 18px 'Share Tech Mono',monospace;color:var(--gr);text-align:right}.tm .xp small{display:block;font:12px Rubik,sans-serif;color:var(--mute)}
 @media(max-width:700px){.tm{grid-template-columns:minmax(0,1fr) auto auto}.tm .gl{grid-column:1/-1;grid-row:2}}
 </style>
-  <section id="hubPost" hidden><h3 style="margin-top:26px;font-size:22px">Last Ransomware round</h3><p class="lede" style="margin-top:4px">The authors are revealed. Here's who wrote what, and who took the golden rack.</p><div id="hubPostBody"></div><button class="btn" data-v="debug" data-dvgo="post" style="margin-top:4px">See all past rounds</button></section>
+  <section id="hubPost" hidden><h3 style="margin-top:26px;font-size:22px">Last Ransomware round</h3><p class="lede" style="margin-top:4px">Here's how every note did, and who took the golden rack. Everyone else stays anonymous.</p><div id="hubPostBody"></div><button class="btn" data-v="debug" data-dvgo="post" style="margin-top:4px">See all past rounds</button></section>
   <h3 style="margin-top:26px;font-size:22px">Team today</h3><p class="lede" style="margin-top:4px">Everyone's progress on today's shift. A light turns on when someone finishes a game.</p><div class="team" id="teamToday"></div>
   <div hidden><h3>Bonus game</h3><div class="games" id="bgames"></div></div>
 </section>
@@ -423,7 +423,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
     </div>
   </div>
   <div id="dv-vote" hidden><div class="prompt" id="votePrompt" hidden><span class="tk" id="vtk"></span><div><small id="vdate"></small><h2 id="vtext"></h2></div></div><p class="lede" id="voteLede"></p><div id="voteBody"></div></div>
-  <div id="dv-post" hidden><p class="lede">Each day's notes are voted on the next day. When that vote closes at midnight, the authors are revealed. The note with the most votes wins the golden rack. It takes at least 2 votes and a clear lead, so a tie means no golden rack that day.</p><div id="resBody"></div></div>
+  <div id="dv-post" hidden><p class="lede">Each day's notes are voted on the next day. When that vote closes at midnight, the results go up here. The note with the most votes wins the golden rack, and only its author is revealed. Every other note stays anonymous. It takes at least 2 votes and a clear lead, so a tie means no golden rack that day.</p><div id="resBody"></div></div>
 </section>
 
 <style>
@@ -1049,7 +1049,7 @@ function renderVote(){const R=voteRound(),list=R?notesOn(R):[],myVote=R?votes[me
   $("#votePrompt").hidden=!R;if(R){$("#vtk").textContent=ticketFor(R);$("#vdate").textContent=`${R===prevDay(today)?"Yesterday":nice(R)}'s ransom demand · vote on the best answer`;$("#vtext").textContent=promptFor(R)}
   if(!R){$("#voteLede").innerHTML="";$("#voteBody").innerHTML=`<div class="blank">Nothing to vote on yet. The notes written today go up for a vote tomorrow.</div>`;return}
   const when=R===prevDay(today)?"Yesterday's":`${nice(R)}'s`,closes=notesOn(today).length?"Voting closes at midnight tonight.":"Voting stays open until the next round of notes is in.",fin=VSTART<=today&&!rwDone(me,today)?(myVote?" <b>Now send today's note to finish Ransomware.</b>":notes[me]?.d?.[today]?.w?.length?" <b>Vote to finish Ransomware for today.</b>":" Voting and sending today's note together finish Ransomware for today."):"";
-  $("#voteLede").innerHTML=`<b>${when} notes are up for a vote.</b> They're anonymous until voting ends. Vote for your favorite, not your own. You can change your vote until it closes. ${closes}${fin}`;
+  $("#voteLede").innerHTML=`<b>${when} notes are up for a vote.</b> They're anonymous, and only the winner gets revealed when voting ends. Vote for your favorite, not your own. You can change your vote until it closes. ${closes}${fin}`;
   if(!others.length){$("#voteBody").innerHTML=`<div class="blank">No one else sent a note that day, so there's nothing to vote on.</div>`;return}
   const order=others.slice().sort((a,b)=>hash(a.u+R+me)-hash(b.u+R+me));voteOrder=order;const mine=list.find(n=>n.u===me);
   $("#voteBody").innerHTML=`<h3 class="vh2">Pick your favorite</h3><div class="grid">${order.map((n,i)=>`<article class="card"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+R+i)).join("")}</div></div><div class="cf"><span>Anonymous</span><button class="vb ${myVote===n.u?"on":""}" data-vote="${i}">${myVote===n.u?"Voted ✓":"+1 Vote"}</button></div></article>`).join("")}</div>`
@@ -1058,7 +1058,7 @@ $("#voteBody").addEventListener("click",e=>{const b=e.target.closest("[data-vote
 function pastDays(){const vr=voteRound(),s=new Set();for(const n of Object.values(notes))for(const k of Object.keys(n?.d||{}))if(closedR(k,vr))s.add(k);return[...s].sort().reverse()}
 function postDay(k,gold,head){const list=notesOn(k),c=tally(k);list.sort((a,b)=>(c[b.u]||0)-(c[a.u]||0));
   return `<div class="day"><div class="prompt"><span class="tk">${esc(ticketFor(k))}</span><div><small>${esc(nice(k))} · ransom demand</small><h2>${esc(promptFor(k))}</h2></div></div><div class="grid">${list.map(n=>{const v=c[n.u]||0,win=goldOf(c,n.u),g=gold[n.u]?"gold":"";
-    return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${esc(nm(n.u))}</span><span>${win?'<span class="crown">★ Golden rack</span> ':""}${v} vote${v===1?"":"s"}</span></div></article>`}).join("")}</div></div>`}
+    return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${n.u===me?"You":win?esc(nm(n.u)):"Anonymous"}</span><span>${win?'<span class="crown">★ Golden rack</span> ':""}${v} vote${v===1?"":"s"}</span></div></article>`}).join("")}</div></div>`}
 function renderPost(){const days=pastDays().slice(0,14),gold={};for(const u of Object.keys(notes))gold[u]=stats(u).lv>=9;
   const hp=$("#hubPost");if(hp){hp.hidden=!days.length;if(days.length)$("#hubPostBody").innerHTML=postDay(days[0],gold,false)}
   if(!days.length){$("#resBody").innerHTML=`<div class="blank">No finished rounds yet. Each day's notes are voted on the next day, and results show up here once that vote closes.</div>`;return}
