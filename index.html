@@ -22,6 +22,7 @@ button{font:inherit;cursor:pointer}button:focus-visible,.sc:focus-visible,input:
 .wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px)}
 h1,h2,h3{font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.05;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.vh2{font-size:20px;margin:22px 0 12px}.ownv{margin-top:30px;padding-top:22px;border-top:1px dashed var(--line)}.ownv p{color:var(--mute);margin:-6px 0 14px}.card.own{opacity:.75;border-style:dashed}.card.own .nov{color:var(--mute);font-size:13px}
 </style>
 </head>
 <body>
@@ -1050,8 +1051,9 @@ function renderVote(){const R=voteRound(),list=R?notesOn(R):[],myVote=R?votes[me
   const when=R===prevDay(today)?"Yesterday's":`${nice(R)}'s`,closes=notesOn(today).length?"Voting closes at midnight tonight.":"Voting stays open until the next round of notes is in.",fin=VSTART<=today&&!rwDone(me,today)?(myVote?" <b>Now send today's note to finish Ransomware.</b>":notes[me]?.d?.[today]?.w?.length?" <b>Vote to finish Ransomware for today.</b>":" Voting and sending today's note together finish Ransomware for today."):"";
   $("#voteLede").innerHTML=`<b>${when} notes are up for a vote.</b> They're anonymous until voting ends. Vote for your favorite, not your own. You can change your vote until it closes. ${closes}${fin}`;
   if(!others.length){$("#voteBody").innerHTML=`<div class="blank">No one else sent a note that day, so there's nothing to vote on.</div>`;return}
-  const order=list.slice().sort((a,b)=>hash(a.u+R+me)-hash(b.u+R+me));voteOrder=order;
-  $("#voteBody").innerHTML=`<div class="grid">${order.map((n,i)=>`<article class="card"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+R+i)).join("")}</div></div><div class="cf">${n.u===me?'<span class="mine">Your note</span>':`<span>Anonymous</span><button class="vb ${myVote===n.u?"on":""}" data-vote="${i}">${myVote===n.u?"Voted ✓":"+1 Vote"}</button>`}</div></article>`).join("")}</div>`}
+  const order=others.slice().sort((a,b)=>hash(a.u+R+me)-hash(b.u+R+me));voteOrder=order;const mine=list.find(n=>n.u===me);
+  $("#voteBody").innerHTML=`<h3 class="vh2">Pick your favorite</h3><div class="grid">${order.map((n,i)=>`<article class="card"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+R+i)).join("")}</div></div><div class="cf"><span>Anonymous</span><button class="vb ${myVote===n.u?"on":""}" data-vote="${i}">${myVote===n.u?"Voted ✓":"+1 Vote"}</button></div></article>`).join("")}</div>`
+    +(mine?`<div class="ownv"><h3 class="vh2">Your note</h3><p>You can't vote for your own note. It's in the running, and everyone else can vote for it.</p><div class="grid"><article class="card own"><div class="tag"><div class="note">${mine.w.map((w,i)=>scrap(w,me+R+i)).join("")}</div></div><div class="cf"><span class="mine">Your note</span><span class="nov">Can't vote for your own</span></div></article></div></div>`:"")}
 $("#voteBody").addEventListener("click",e=>{const b=e.target.closest("[data-vote]");const n=b&&voteOrder[+b.dataset.vote];if(n&&n.u!==me)castVote(n.u)});
 function pastDays(){const vr=voteRound(),s=new Set();for(const n of Object.values(notes))for(const k of Object.keys(n?.d||{}))if(closedR(k,vr))s.add(k);return[...s].sort().reverse()}
 function postDay(k,gold,head){const list=notesOn(k),c=tally(k);list.sort((a,b)=>(c[b.u]||0)-(c[a.u]||0));
