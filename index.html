@@ -373,7 +373,14 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 .done i{width:10px;height:10px;border-radius:50%;background:var(--gr);flex:none}
 .sc{display:inline-block;padding:4px 9px;background:var(--b);color:var(--f);transform:rotate(var(--r));font-size:20px;line-height:1.15;box-shadow:0 2px 3px #0007;user-select:none;cursor:pointer;transition:transform .12s}
 @media(hover:hover){.hand .sc:hover,.rack .sc:hover{filter:brightness(1.12);box-shadow:0 0 0 2px var(--cy),0 2px 3px #0007}}
-.sc.drag{opacity:.35}
+.sc.drag{opacity:.3}
+#hand .sc,#note .sc{touch-action:manipulation;-webkit-touch-callout:none}
+.sc.dghost{position:fixed;z-index:1000;pointer-events:none;margin:0;box-shadow:0 10px 22px #000a;transition:none;cursor:grabbing}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.dcaret{display:inline-block;align-self:stretch;width:4px;min-height:30px;border-radius:2px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.tag.dropok{outline:2px dashed var(--cy);outline-offset:4px}
+.bin.droprm{outline:2px dashed var(--acc);outline-offset:-2px;background:#2a1220}
+@media (hover:hover){#hand .sc,#note .sc{cursor:grab}}
 .sc.pick{outline:3px solid var(--cy);outline-offset:3px}
 .nmove{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}.nmove:empty{display:none}
 .s0{font-family:'Share Tech Mono',monospace;text-transform:uppercase;letter-spacing:.12em;border-radius:3px;padding:5px 10px}
@@ -418,7 +425,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
         <div class="binh"><b>Your label bin</b><button class="btn" id="swap"></button></div>
         <form class="wcf" id="wcForm" hidden><input id="wcIn" maxlength="16" placeholder="Write your own word" autocomplete="off" aria-label="Blank label text"><button class="btn go">Stick</button><button class="btn" type="button" id="wcX">Cancel</button></form>
         <div class="hand" id="hand"></div>
-        <p class="tip">Tap a label to stick it on the note. Tap a label on the note to move it left or right or peel it off. On a computer you can also drag labels on the note to reorder them.</p>
+        <p class="tip">Drag a label onto the note, right where you want it, or tap it to add it to the end. Drag labels on the note to reorder them, or drag one back to the bin to peel it off. You can also tap a label on the note to move or remove it.</p>
       </div>
     </div>
   </div>
@@ -1012,7 +1019,7 @@ function renderWrite(){
   $("#tk").textContent=ticketFor(today);$("#pdate").textContent=GEN(today)?"Today's ransom demand · answer it with labels from your bin":`${hostFor(today)} is headed to debug: ${symFor(today)}`;$("#ptext").textContent=promptFor(today);$("#host").textContent=hostFor(today);
   const used=new Set(draft.note.map(t=>t.id)),hand=handTiles().filter(t=>!used.has(t.id)),g=P.gold?"gold":"",wl=P.wild-draft.wild;
   $("#hand").innerHTML=(wl>0?`<button class="wc" id="wcBtn" type="button">+ Blank label (${wl} left)</button>`:"")+(hand.map(t=>scrap(t.w,t.id+today,`role="button" tabindex="0" data-id="${esc(t.id)}" data-w="${esc(t.w)}"`,g)).join("")||'<div class="empty">Bin empty!</div>');
-  $("#note").innerHTML=draft.note.length?draft.note.map((t,i)=>scrap(t.w,t.id+today,`role="button" tabindex="0" draggable="true" data-i="${i}" aria-pressed="${pickI===i}" aria-label="${esc(t.w)}, tap to move or remove"`,g+(t.wild?" wild":"")+(pickI===i?" pick":""))).join(""):'<div class="empty">This note is blank.<br>Pick labels from your bin to write your answer.</div>';
+  $("#note").innerHTML=draft.note.length?draft.note.map((t,i)=>scrap(t.w,t.id+today,`role="button" tabindex="0" data-i="${i}" aria-pressed="${pickI===i}" aria-label="${esc(t.w)}, tap to move or remove, or drag"`,g+(t.wild?" wild":"")+(pickI===i?" pick":""))).join(""):'<div class="empty">This note is blank.<br>Drag or tap labels from your bin to write your answer.</div>';
   if(pickI!==null&&pickI>=draft.note.length)pickI=null;
   $("#nmove").innerHTML=pickI===null?"":`<button class="btn" type="button" data-mv="-1" ${pickI===0?"disabled":""}>◀ Move</button><button class="btn" type="button" data-mv="1" ${pickI===draft.note.length-1?"disabled":""}>Move ▶</button><button class="btn" type="button" data-mv="x">Remove</button>`;
   $("#cnt").textContent=draft.note.length+" label"+(draft.note.length===1?"":"s");
@@ -1026,11 +1033,45 @@ $("#note").addEventListener("click",e=>{const s=e.target.closest(".sc");if(!s)re
 $("#nmove").addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(!b||pickI===null)return;const m=b.dataset.mv;
   if(m==="x"){draft.note.splice(pickI,1);pickI=null}else{const to=pickI+(+m);if(to<0||to>=draft.note.length)return;const[t]=draft.note.splice(pickI,1);draft.note.splice(to,0,t);pickI=to}saveDraft();renderWrite()});
 for(const el of[$("#hand"),$("#note")])el.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("sc")){e.preventDefault();e.target.click()}});
-let dragI=null;
-$("#note").addEventListener("dragstart",e=>{const s=e.target.closest(".sc");if(!s)return;dragI=+s.dataset.i;s.classList.add("drag");e.dataTransfer.effectAllowed="move"});
-$("#note").addEventListener("dragover",e=>{if(dragI!==null)e.preventDefault()});
-$("#note").addEventListener("drop",e=>{e.preventDefault();if(dragI===null)return;const s=e.target.closest(".sc"),to=s?+s.dataset.i:draft.note.length-1;const[t]=draft.note.splice(dragI,1);draft.note.splice(to,0,t);dragI=null;pickI=null;saveDraft();renderWrite()});
-$("#note").addEventListener("dragend",()=>{dragI=null;renderWrite()});
+/* drag and drop for labels: mouse, pen and touch. Bin -> note inserts where you let go; note -> note reorders; note -> bin peels it off.
+   With a mouse a drag starts after a few pixels of movement; on touch it starts after a short press, so swiping still scrolls the page. A press that never becomes a drag is still a tap. */
+let drag=null,dragEat=false;
+const dropAt=(x,y)=>{const els=[...$("#note").querySelectorAll(".sc")].filter(e=>!e.classList.contains("drag"));
+  for(let k=0;k<els.length;k++){const r=els[k].getBoundingClientRect();if(y<r.top-4)return k;if(y<=r.bottom+4&&x<r.left+r.width/2)return k}return els.length};
+const overEl=(el,x,y,pad=0)=>{const r=el.getBoundingClientRect();return x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad};
+function dragPlace(x,y){const d=drag;d.ghost.style.transform=`translate(${x-d.ox}px,${y-d.oy}px) rotate(-3deg) scale(1.08)`;
+  const tag=$("#note").closest(".tag"),inN=overEl(tag,x,y,12),inB=d.src==="note"&&!inN&&overEl($("#dv-write .bin"),x,y);
+  tag.classList.toggle("dropok",inN);$("#dv-write .bin").classList.toggle("droprm",inB);
+  const cur=$("#note .dcaret");
+  if(!inN){cur?.remove();d.to=null;d.rm=inB;return}
+  d.rm=false;const to=dropAt(x,y);if(to===d.to&&cur)return;d.to=to;cur?.remove();
+  const c=document.createElement("span");c.className="dcaret";c.setAttribute("aria-hidden","true");
+  const els=[...$("#note").querySelectorAll(".sc")].filter(e=>!e.classList.contains("drag"));
+  $("#note").querySelector(".empty")?.remove();
+  if(els[to])els[to].before(c);else $("#note").append(c)}
+function dragStart(){const d=drag;d.on=true;dragEat=true;pickI=null;$("#nmove").innerHTML="";
+  const r=d.el.getBoundingClientRect(),g=d.el.cloneNode(true);d.ox=d.x-r.left;d.oy=d.y-r.top;
+  g.className=d.el.className.replace(/\b(pick|drag)\b/g,"")+" dghost";g.removeAttribute("id");g.style.width=r.width+"px";g.style.left="0";g.style.top="0";
+  document.body.append(g);d.ghost=g;d.el.classList.add("drag");document.body.classList.add("dragging");navigator.vibrate?.(8);dragPlace(d.x,d.y)}
+function dragEnd(commit){const d=drag;drag=null;clearTimeout(d?.hold);if(!d||!d.on)return;
+  d.ghost.remove();document.body.classList.remove("dragging");$("#note").closest(".tag").classList.remove("dropok");$("#dv-write .bin").classList.remove("droprm");
+  if(commit){
+    if(d.to!=null){if(d.src==="hand")draft.note.splice(d.to,0,{id:d.id,w:d.w});else{const[t]=draft.note.splice(d.i,1);draft.note.splice(d.to,0,t)}saveDraft()}
+    else if(d.rm){draft.note.splice(d.i,1);saveDraft()}}
+  renderWrite();setTimeout(()=>{dragEat=false},0)}
+for(const box of[$("#hand"),$("#note")]){
+  box.addEventListener("pointerdown",e=>{if(drag||e.button>0)return;const el=e.target.closest(".sc");if(!el||!el.closest("#hand,#note"))return;
+    drag={el,src:box.id==="hand"?"hand":"note",id:el.dataset.id,w:el.dataset.w,i:+el.dataset.i,x:e.clientX,y:e.clientY,pid:e.pointerId,touch:e.pointerType!=="mouse",on:false,to:null,rm:false};
+    if(drag.touch)drag.hold=setTimeout(()=>{if(drag&&!drag.on)dragStart()},170)});
+  box.addEventListener("touchmove",e=>{if(drag?.on)e.preventDefault()},{passive:false});
+  box.addEventListener("click",e=>{if(dragEat){e.stopImmediatePropagation();e.preventDefault()}},true);
+  box.addEventListener("contextmenu",e=>{if(drag)e.preventDefault()})}
+window.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.pid)return;
+  if(!drag.on){const far=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>(drag.touch?10:5);if(!far)return;if(drag.touch){dragEnd(false);return}drag.x=e.clientX;drag.y=e.clientY;dragStart()}
+  e.preventDefault();dragPlace(e.clientX,e.clientY)});
+window.addEventListener("pointerup",e=>{if(drag&&e.pointerId===drag.pid)dragEnd(true)});
+window.addEventListener("pointercancel",e=>{if(drag&&e.pointerId===drag.pid)dragEnd(false)});
+window.addEventListener("keydown",e=>{if(e.key==="Escape"&&drag?.on)dragEnd(false)});
 $("#clear").addEventListener("click",()=>{draft.note=[];pickI=null;saveDraft();renderWrite()});
 $("#swap").addEventListener("click",()=>{if(draft.swaps>=P.swaps)return;draft.swaps++;saveDraft();renderWrite()});
 $("#wcX").addEventListener("click",()=>{$("#wcForm").hidden=true});
