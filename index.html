@@ -1055,7 +1055,7 @@ function renderVote(){const R=voteRound(),list=R?notesOn(R):[],myVote=R?votes[me
 $("#voteBody").addEventListener("click",e=>{const b=e.target.closest("[data-vote]");const n=b&&voteOrder[+b.dataset.vote];if(n&&n.u!==me)castVote(n.u)});
 function pastDays(){const vr=voteRound(),s=new Set();for(const n of Object.values(notes))for(const k of Object.keys(n?.d||{}))if(closedR(k,vr))s.add(k);return[...s].sort().reverse()}
 function postDay(k,gold,head){const list=notesOn(k),c=tally(k);list.sort((a,b)=>(c[b.u]||0)-(c[a.u]||0));
-  return `<div class="day">${head?`<h3>${esc(nice(k))}</h3>`:""}<p class="lede" style="margin-top:4px">${head?"":`<b>${esc(nice(k))}</b> · `}${esc(promptFor(k))}</p><div class="grid">${list.map(n=>{const v=c[n.u]||0,win=goldOf(c,n.u),g=gold[n.u]?"gold":"";
+  return `<div class="day"><div class="prompt"><span class="tk">${esc(ticketFor(k))}</span><div><small>${esc(nice(k))} · ransom demand</small><h2>${esc(promptFor(k))}</h2></div></div><div class="grid">${list.map(n=>{const v=c[n.u]||0,win=goldOf(c,n.u),g=gold[n.u]?"gold":"";
     return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${esc(nm(n.u))}</span><span>${win?'<span class="crown">★ Golden rack</span> ':""}${v} vote${v===1?"":"s"}</span></div></article>`}).join("")}</div></div>`}
 function renderPost(){const days=pastDays().slice(0,14),gold={};for(const u of Object.keys(notes))gold[u]=stats(u).lv>=9;
   const hp=$("#hubPost");if(hp){hp.hidden=!days.length;if(days.length)$("#hubPostBody").innerHTML=postDay(days[0],gold,false)}
