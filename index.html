@@ -640,8 +640,8 @@ body.ingame .pkg{max-width:min(500px,max(320px,calc(100vh - 270px)))}
 <section class="view" id="v-pk" hidden>
   <div class="ngw">
     <h2 class="vh">Packet Path <span id="pkNo" style="color:var(--mute);font-size:.6em"></span></h2>
-    <p class="lede">The floor got rewired by someone in a hurry. Click a tile to turn it a quarter turn. Lit cable is connected to the <b>core switch</b> in the middle. Win by lighting every rack with <b>no loose ends</b> anywhere. Right-click, Shift-click or hold a tile to lock it once you're sure. On a keyboard, arrows move, Enter turns and L locks.</p>
-    <div class="hud"><span>Racks online <b id="pkRk">0/0</b></span><span>Loose ends <b id="pkLoose">0</b></span><span>Turns <b id="pkMv">0</b></span><span>Fewest turns <b id="pkPar">–</b></span><span>Time <b id="pkT">0:00</b></span></div>
+    <p class="lede">The floor got rewired by someone in a hurry. Click a tile to turn it a quarter turn. Lit cable is connected to the <b>core switch</b> in the middle. Win by bringing <b>every rack online</b>. Loose ends elsewhere don't matter. Right-click, Shift-click or hold a tile to lock it once you're sure. On a keyboard, arrows move, Enter turns and L locks.</p>
+    <div class="hud"><span>Racks online <b id="pkRk">0/0</b></span><span>Loose ends <b id="pkLoose">0</b></span><span>Turns <b id="pkMv">0</b></span><span>Par <b id="pkPar">–</b></span><span>Time <b id="pkT">0:00</b></span></div>
     <div class="pkg" id="pkg" aria-label="Network tiles"></div>
     <div class="msg" id="pkMsg" role="status"></div>
     <div id="pkRes"></div><div class="gb" id="gb-pk"></div>
@@ -1450,7 +1450,7 @@ function ngStatus(){const r=T.res;return{
   tr:r.tr?(r.tr.ok?`${r.tr.hops} hops (best ${r.tr.par})`:"Timed out"):T.tr?.hops?.length?`In progress · ${T.tr.hops.length} hops`:"",
   cl:r.xw?CL_TIER[clTier(r.xw)]:T.cl?.v===2&&T.cl.start?`In progress · ${T.cl.f.filter(Boolean).length} letters in`:"",
   pk:r.pk?`Network up · ${fmtS(r.pk.t)} · ${r.pk.mv} turns`:T.pk?.start?`In progress · ${T.pk.mv} turns`:""}}
-function ngHub(){const s=ngStatus(),N=[["bh","Bug Hunt","Minesweeper in a buggy source file. Clear every safe line without crashing three times.","~3 min"],["tr","Traceroute","Route one word to another, changing one letter per hop, in as few hops as you can.","~2 min"],["cl","Changelog","An 11×11 crossword, with a commit-message clue hidden in it.","~8 min"],["pk","Packet Path","Rotate cable tiles until every rack links back to the core switch with no loose ends.","~3 min"]];
+function ngHub(){const s=ngStatus(),N=[["bh","Bug Hunt","Minesweeper in a buggy source file. Clear every safe line without crashing three times.","~3 min"],["tr","Traceroute","Route one word to another, changing one letter per hop, in as few hops as you can.","~2 min"],["cl","Changelog","An 11×11 crossword, with a commit-message clue hidden in it.","~8 min"],["pk","Packet Path","Rotate cable tiles until every rack links back to the core switch.","~3 min"]];
   $("#ngames").innerHTML=N.map(([k,n,d,t])=>{const done=!!T.res[k==="cl"?"xw":k],st=s[k];return `<button class="gc nwc ${done?"dn":""}" data-v="${k}"><div class="top"><span class="k">${t}</span><span class="pill ${done?"d":"nw"}">${done?"✓ Done":"New · testing"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${done?"d":st?"t":""}">${esc(st||"Play now →")}</span></button>`}).join("")}
 
 /* ===== Packet Path (rotate tiles until the network is one tree) ===== */
@@ -1484,13 +1484,13 @@ function pkRender(){const st=pkS(),P=pkPuz(today),n=PK_N,N=n*n,res=T.res.pk,over
   [...g.children].forEach((el,i)=>{el.querySelector(".pkr").style.transform=`rotate(${st.r[i]*90}deg)`;el.classList.toggle("on",seen.has(i));el.classList.toggle("lk",lk.has(i));el.disabled=over;
     el.setAttribute("aria-label",`${i===PK_SRC?"Core switch":P.racks[i]?"Rack":"Cable"}, row ${Math.floor(i/n)+1} column ${i%n+1}${seen.has(i)?", connected":""}${lk.has(i)?", locked":""}`)});
   g.classList.toggle("done",over);$("#pkRk").textContent=`${litR}/${racks}`;$("#pkLoose").textContent=loose;
-  if(res)$("#pkRes").innerHTML=`<div class="res"><h3>Network up</h3><p>Every rack reaches the core switch, no loose ends, in ${fmtS(res.t)} and ${res.mv} turns (shortest is ${res.par}). <span class="xp">+${xpOf("pk",res)} XP</span></p><div class="row2"><button class="btn" data-v="shift">Back to the shift</button></div></div>`;else $("#pkRes").innerHTML=""}
+  if(res)$("#pkRes").innerHTML=`<div class="res"><h3>Network up</h3><p>Every rack reaches the core switch, in ${fmtS(res.t)} and ${res.mv} turns (par ${res.par}). <span class="xp">+${xpOf("pk",res)} XP</span></p><div class="row2"><button class="btn" data-v="shift">Back to the shift</button></div></div>`;else $("#pkRes").innerHTML=""}
 function pkAct(i,lock){const st=pkS(),P=pkPuz(today);if(st.done||T.res.pk)return;
   if(lock){const at=st.lk.indexOf(i);if(at>=0)st.lk.splice(at,1);else st.lk.push(i);saveT();return pkRender()}
   if(st.lk.includes(i)){pkMsg("That tile is locked. Right-click or hold it to unlock.");return}
   if(!st.start)st.start=Date.now();st.r[i]++;st.mv++;
   const{seen,loose}=pkLit(pkCur(st,P));
-  if(seen.size===PK_N*PK_N&&!loose){st.done=true;st.end=Date.now();saveT();pkRender();return record("pk",{ok:true,t:elapsed(st),mv:st.mv,par:P.par})}
+  if(P.racks.every((x,i)=>!x||seen.has(i))){st.done=true;st.end=Date.now();saveT();pkRender();return record("pk",{ok:true,t:elapsed(st),mv:st.mv,par:P.par})}
   saveT();pkRender()}
 function pkMsg(t){$("#pkMsg").textContent=t;clearTimeout(pkMsg.t);pkMsg.t=setTimeout(()=>$("#pkMsg").textContent="",2400)}
 $("#pkg").addEventListener("click",e=>{const b=e.target.closest("[data-pk]");if(!b)return;if(Date.now()-pkLp<600)return;pkAct(+b.dataset.pk,e.shiftKey)});
