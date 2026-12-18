@@ -101,6 +101,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
         <button class="tab nw" role="tab" data-v="bh"><span class="ok" id="ok-bh"></span>Bug Hunt</button>
         <button class="tab nw" role="tab" data-v="tr"><span class="ok" id="ok-tr"></span>Traceroute</button>
         <button class="tab nw" role="tab" data-v="cl"><span class="ok" id="ok-cl"></span>Changelog</button>
+        <button class="tab nw" role="tab" data-v="pk"><span class="ok" id="ok-pk"></span>Packet Path</button>
         <button class="tab" role="tab" data-v="bonus" hidden style="display:none">Bonus</button>
       </nav>
       <div class="status" id="status"><i></i><span id="statusT">Connecting to the shared cluster…</span></div>
@@ -129,7 +130,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
   <p class="lede">Play all six games to clock a full shift and earn a +20 XP bonus. Everyone gets the same puzzles today, so compare on the Board.</p>
   <div class="shiftbar" id="shiftbar" style="margin-top:18px"></div>
   <div class="games" id="games"></div>
-  <div class="nwh"><h3>New games</h3><span class="pill nw" style="border-color:var(--pu);color:var(--pu)">testing</span></div><p class="lede" style="margin-top:4px">Three games in testing. They earn XP but don't count toward the full-shift bonus yet.</p>
+  <div class="nwh"><h3>New games</h3><span class="pill nw" style="border-color:var(--pu);color:var(--pu)">testing</span></div><p class="lede" style="margin-top:4px">These are in testing. They earn XP but don't count toward the full-shift bonus yet.</p>
   <div class="games" id="ngames"></div>
 <style>
 .gb{margin:22px auto 0;max-width:620px}.gb:empty{display:none}.gb h3{font-size:20px;margin:0 0 8px}
@@ -585,6 +586,20 @@ html,.cll ol,.scroll{scrollbar-width:thin;scrollbar-color:#2e5072 transparent}.c
 .cll li b{font-family:'Share Tech Mono',monospace;color:var(--mute)}
 .cll code{font:13px 'Share Tech Mono',monospace;color:var(--gr)}
 @media(min-width:901px) and (hover:hover) and (pointer:fine){#clKb{display:none}}
+/* Packet Path */
+.pkg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:14px auto 0;max-width:500px;padding:8px;border:1.5px solid #2e5072;border-radius:12px;background:#06111c;touch-action:manipulation}
+body.ingame .pkg{max-width:min(500px,max(320px,calc(100vh - 270px)))}
+.pkt{aspect-ratio:1;border:0;border-radius:6px;background:#0f2134;padding:0;display:grid;place-items:center;cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.pkt:hover{background:#163049}.pkt:focus-visible{outline:2px solid var(--yl);outline-offset:1px}
+.pkr,.pki{grid-area:1/1;display:block;width:100%;height:100%}.pkr{transition:transform .14s ease-out}.pki{pointer-events:none;position:relative;z-index:1}
+.pkr svg,.pki svg{display:block;width:100%;height:100%}
+.pkw{stroke:#33536f;stroke-width:15;stroke-linecap:butt;fill:none}
+.pkj{fill:#33536f}.pkhub{fill:#0b1a2a;stroke:var(--yl);stroke-width:5}.pkhl{stroke:var(--yl);stroke-width:4}
+.pkrk{fill:#0b1a2a;stroke:#5b7790;stroke-width:5}.pkrl{stroke:#5b7790;stroke-width:4}
+.pkt.on .pkw{stroke:var(--cy)}.pkt.on .pkj{fill:var(--cy)}.pkt.on .pkrk{stroke:var(--gr)}.pkt.on .pkrl{stroke:var(--gr)}
+.pkt.lk{background:#1d2a14;box-shadow:inset 0 0 0 2px #f7c94888}
+.pkg.done .pkt{cursor:default;background:#0f3a28}
+.pkt:disabled{opacity:1}
 </style>
 <section class="view" id="v-bh" hidden>
   <div class="ngw">
@@ -620,6 +635,16 @@ html,.cll ol,.scroll{scrollbar-width:thin;scrollbar-color:#2e5072 transparent}.c
     </div>
     <div class="msg" id="clMsg" role="status"></div>
     <div id="clRes"></div><div class="gb" id="gb-xw"></div>
+  </div>
+</section>
+<section class="view" id="v-pk" hidden>
+  <div class="ngw">
+    <h2 class="vh">Packet Path <span id="pkNo" style="color:var(--mute);font-size:.6em"></span></h2>
+    <p class="lede">The floor got rewired by someone in a hurry. Click a tile to turn it a quarter turn. Lit cable is connected to the <b>core switch</b> in the middle. Win by lighting every rack with <b>no loose ends</b> anywhere. Right-click, Shift-click or hold a tile to lock it once you're sure. On a keyboard, arrows move, Enter turns and L locks.</p>
+    <div class="hud"><span>Racks online <b id="pkRk">0/0</b></span><span>Loose ends <b id="pkLoose">0</b></span><span>Turns <b id="pkMv">0</b></span><span>Fewest turns <b id="pkPar">–</b></span><span>Time <b id="pkT">0:00</b></span></div>
+    <div class="pkg" id="pkg" aria-label="Network tiles"></div>
+    <div class="msg" id="pkMsg" role="status"></div>
+    <div id="pkRes"></div><div class="gb" id="gb-pk"></div>
   </div>
 </section>
 <section class="view" id="v-bonus" hidden>
@@ -828,7 +853,7 @@ async function pushScores(){
 const LEVELS=[["Intern",0,"A label bin and your first shift"],["Help Desk",150,"+5 Ransomware labels"],["Junior SysAdmin",360,"Fancy words label pack"],["SysAdmin",660,"A third daily Ransomware swap"],["Network Engineer",1050,"+5 more Ransomware labels"],["SRE",1560,"Drama words label pack"],["Senior SRE",2220,"A fourth daily Ransomware swap"],["Staff Engineer",3000,"1 blank Ransomware label a day"],["Principal Engineer",3960,"+5 more Ransomware labels"],["Data Center Architect",5100,"Gold-plated labels"],["Root",6450,"2 blank labels a day and the root glow"]];
 const perks=lv=>({extra:(lv>=1?5:0)+(lv>=4?5:0)+(lv>=8?5:0),jargon:lv>=2,incident:lv>=5,swaps:2+(lv>=3?1:0)+(lv>=6?1:0),wild:lv>=10?2:lv>=7?1:0,gold:lv>=9});
 const levelOf=xp=>{let l=0;LEVELS.forEach((L,i)=>{if(xp>=L[1])l=i});return l};
-const xpOf=(g,o)=>!o?0:g==="pr"?(o.ok?Math.min(35,15+5*(RMAX-o.g)):5+4*o.n):g==="ps"?(o.ok?Math.min(35,15+4*(SMAX-o.g)):5+4*o.n):g==="pl"?(o.ok?10+5*(6-o.g):5):g==="cs"?(o.ok?15+5*(3-Math.min(3,o.m)):5):g==="oh"?Math.min(30,5+Math.floor((o.s||0)/150)):g==="tc"?Math.min(30,5+Math.floor((o.s||0)/40)):g==="pw"?(o.pts!=null?Math.min(30,Math.max(3,Math.round(o.pts/16))):(o.ok?15:2*o.n)):g==="lb"?(o.ok?(o.bal?30:25):5):g==="pg"?Math.min(30,2*o.n):g==="bh"?(o.ok?Math.min(30,Math.max(10,Math.round((o.pts||0)/33))):Math.max(3,Math.round((o.c||0)/12))):g==="tr"?(o.ok?Math.max(10,Math.min(30,30-5*(o.hops-o.par))):5):g==="cl"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/30)-4*(o.a||0)):5):g==="xw"?[10,40,60,100][clTier(o)]:0;
+const xpOf=(g,o)=>!o?0:g==="pr"?(o.ok?Math.min(35,15+5*(RMAX-o.g)):5+4*o.n):g==="ps"?(o.ok?Math.min(35,15+4*(SMAX-o.g)):5+4*o.n):g==="pl"?(o.ok?10+5*(6-o.g):5):g==="cs"?(o.ok?15+5*(3-Math.min(3,o.m)):5):g==="oh"?Math.min(30,5+Math.floor((o.s||0)/150)):g==="tc"?Math.min(30,5+Math.floor((o.s||0)/40)):g==="pw"?(o.pts!=null?Math.min(30,Math.max(3,Math.round(o.pts/16))):(o.ok?15:2*o.n)):g==="lb"?(o.ok?(o.bal?30:25):5):g==="pg"?Math.min(30,2*o.n):g==="bh"?(o.ok?Math.min(30,Math.max(10,Math.round((o.pts||0)/33))):Math.max(3,Math.round((o.c||0)/12))):g==="tr"?(o.ok?Math.max(10,Math.min(30,30-5*(o.hops-o.par))):5):g==="cl"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/30)-4*(o.a||0)):5):g==="xw"?[10,40,60,100][clTier(o)]:g==="pn"?(o.ok?Math.max(o.h?5:10,30-Math.floor((o.t||0)/20)-6*(o.h||0)):0):g==="pk"?(o.ok?Math.max(10,Math.min(30,30-Math.floor((o.t||0)/20)-Math.floor(Math.max(0,(o.mv||0)-(o.par||0))/5))):0):g==="rs"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/20)):0):0;
 const notesOn=k=>Object.entries(notes).filter(([u,n])=>n?.d?.[k]?.w?.length).map(([u,n])=>({u,w:n.d[k].w}));
 /* each day's notes are voted on the next day the game is played: the vote round is the latest day before today that has notes */
 const voteRound=()=>{let r=null;for(const n of Object.values(notes))for(const k of Object.keys(n?.d||{}))if(k<today&&n.d[k]?.w?.length&&(!r||k>r))r=k;return r};
@@ -848,7 +873,7 @@ function stats(u){
   const set=new Set(days),vr=voteRound();let xp=0,got=0,wins=0,unan=0,best=0,run=0,prev=null,nn=0,full=0,raidOK=0,psB=99,tcB=0,pwOK=0,lbBal=0,pgB=0,csP=0,ohB=0,xpT=0;
   for(const k of days){const s=sd[k]||{},hasN=!!nd[k]?.w?.length;let x=0;
     run=(prev&&prevDay(k)===prev)?run+1:1;prev=k;best=Math.max(best,run);x+=Math.min(5*(run-1),25);
-    for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw"])x+=xpOf(g,s[g]);if(s.pw?.ok)pwOK++;if(s.lb?.bal)lbBal++;if(s.pg)pgB=Math.max(pgB,s.pg.n);if(s.tc)tcB=Math.max(tcB,s.tc.s||0);
+    for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw","pn","pk","rs"])x+=xpOf(g,s[g]);if(s.pw?.ok)pwOK++;if(s.lb?.bal)lbBal++;if(s.pg)pgB=Math.max(pgB,s.pg.n);if(s.tc)tcB=Math.max(tcB,s.tc.s||0);
     if(s.pr?.ok)raidOK++;if(s.ps?.ok)psB=Math.min(psB,s.ps.g);if(s.cs?.ok&&!s.cs.m)csP++;if(s.oh)ohB=Math.max(ohB,s.oh.s||0);
     if(hasN){nn++;x+=10;if(closedR(k,vr)){const c=tally(k),v=c[u]||0,max=Math.max(0,...Object.values(c));got+=v;x+=15*v;if(goldOf(c,u)){wins++;x+=50}
       const voters=Object.entries(votes).filter(([w,y])=>w!==u&&y?.d?.[k]).length;if(v>=2&&v===voters)unan++}}
@@ -861,11 +886,11 @@ const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Full shift",
 let my=stats(me),P=perks(0);
 
 /* ---------- nav ---------- */
-const HN={pr:"raid-array",cs:"cable-sort",oh:"overheat",tc:"tab-complete",pw:"password-policy",debug:"ransomware",bh:"bug-hunt",tr:"traceroute",cl:"changelog",board:"board",career:"career"},HV=Object.fromEntries(Object.entries(HN).map(([k,v])=>[v,k]));
+const HN={pr:"raid-array",cs:"cable-sort",oh:"overheat",tc:"tab-complete",pw:"password-policy",debug:"ransomware",bh:"bug-hunt",tr:"traceroute",cl:"changelog",pk:"packet-path",board:"board",career:"career"},HV=Object.fromEntries(Object.entries(HN).map(([k,v])=>[v,k]));
 let navPushed=false;
 function setHash(v){const h=HN[v]||"",cur=location.hash.slice(1);if(h===cur)return;try{if(!h){if(navPushed){navPushed=false;history.back()}else history.replaceState(null,"",location.pathname+location.search);return}if(cur&&navPushed){location.replace("#"+h);return}location.hash=h;navPushed=true}catch(e){}}
 addEventListener("hashchange",()=>{const v=HV[location.hash.slice(1)]||"shift";if(!location.hash)navPushed=false;if(v!==view)show(v,true)});
-function show(v,fh){if(ngWait()&&["bh","tr","cl"].includes(v))v="shift";document.body.classList.toggle("ingame",!["shift","board","career"].includes(v));if(view==="oh"&&v!=="oh")ohPause();if(view==="tc"&&v!=="tc")tcPause();if(v==="bonus"||v==="tc"||v==="tr")loadDict().then(()=>{if(view==="tr")trRender()});view=v;const vv=v==="pr"||v==="ps"?"pl":v;if(vv==="pl")setMode(v);for(const t of $$(".tab,.snav"))t.setAttribute("aria-selected",t.dataset.v===v);{const tb=$("#tabs"),sel=tb&&tb.querySelector(".tab[aria-selected=true]");if(sel)tb.scrollLeft=sel.offsetLeft-tb.clientWidth/2+sel.offsetWidth/2}for(const s of $$(".view"))s.hidden=s.id!=="v-"+vv;helpFirst(vv);window.scrollTo({top:0});if(!fh)setHash(v)}
+function show(v,fh){if(ngWait()&&["bh","tr","cl","pk"].includes(v))v="shift";document.body.classList.toggle("ingame",!["shift","board","career"].includes(v));if(view==="oh"&&v!=="oh")ohPause();if(view==="tc"&&v!=="tc")tcPause();if(v==="bonus"||v==="tc"||v==="tr")loadDict().then(()=>{if(view==="tr")trRender()});view=v;const vv=v==="pr"||v==="ps"?"pl":v;if(vv==="pl")setMode(v);for(const t of $$(".tab,.snav"))t.setAttribute("aria-selected",t.dataset.v===v);{const tb=$("#tabs"),sel=tb&&tb.querySelector(".tab[aria-selected=true]");if(sel)tb.scrollLeft=sel.offsetLeft-tb.clientWidth/2+sel.offsetWidth/2}for(const s of $$(".view"))s.hidden=s.id!=="v-"+vv;helpFirst(vv);window.scrollTo({top:0});if(!fh)setHash(v)}
 const NOHELP=["shift","board","career"];
 for(const sec of $$(".view")){const id=sec.id.slice(2);if(NOHELP.includes(id))continue;const h=sec.querySelector(".vh");if(!h||!sec.querySelector(".vh+.lede"))continue;const b=document.createElement("button");b.type="button";b.className="howto";b.textContent="How to play";b.setAttribute("aria-expanded","false");b.onclick=()=>{const on=sec.classList.toggle("help");b.setAttribute("aria-expanded",String(on));b.textContent=on?"Hide help":"How to play"};h.append(b)}
 function helpFirst(vv){const sec=$("#v-"+vv);if(!sec||NOHELP.includes(vv))return;const k="uptime-help-"+vv;if(!ls.get(k)){ls.set(k,1);sec.classList.add("help");const b=sec.querySelector(".howto");if(b){b.textContent="Hide help";b.setAttribute("aria-expanded","true")}}}
@@ -1252,9 +1277,9 @@ const CL_DATA=[{"g":["##see#dogma","local#array","irestmycase","mantra#hit#","ol
 const CL_PICK={"2026-12-17":0,"2026-12-19":6};
 /* ---------- New games in testing (Claude version only): Bug Hunt, Traceroute, Changelog ---------- */
 const fmtS=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
-const NG_NAME={bh:"Bug Hunt",tr:"Traceroute",cl:"Changelog",xw:"Changelog"};
+const NG_NAME={bh:"Bug Hunt",tr:"Traceroute",cl:"Changelog",xw:"Changelog",pk:"Packet Path"};
 const elapsed=st=>st&&st.start?Math.max(0,Math.round(((st.end||Date.now())-st.start)/1000)):0;
-setInterval(()=>{if(view==="bh"&&T.bh&&T.bh.start&&!T.bh.done)$("#bhT").textContent=fmtS(elapsed(T.bh));if(view==="tr"&&T.tr&&T.tr.start&&!T.tr.done)$("#trT").textContent=fmtS(elapsed(T.tr));if(view==="cl"&&T.cl&&T.cl.v===2&&T.cl.start&&!T.cl.done)$("#clT").textContent=fmtS(elapsed(T.cl))},500);
+setInterval(()=>{if(view==="bh"&&T.bh&&T.bh.start&&!T.bh.done)$("#bhT").textContent=fmtS(elapsed(T.bh));if(view==="tr"&&T.tr&&T.tr.start&&!T.tr.done)$("#trT").textContent=fmtS(elapsed(T.tr));if(view==="cl"&&T.cl&&T.cl.v===2&&T.cl.start&&!T.cl.done)$("#clT").textContent=fmtS(elapsed(T.cl));for(const g of["pk"])if(view===g&&T[g]&&T[g].start&&!T[g].done)$("#"+g+"T").textContent=fmtS(elapsed(T[g]))},500);
 
 /* ===== Bug Hunt (minesweeper) ===== */
 const BR=10,BC=10,BN=15,BLIVES=3;
@@ -1419,13 +1444,63 @@ $("#clRv").addEventListener("click",()=>{const st=clS(),P=clPuz(today);if(st.don
   st.f[clCur]=P.g[clCur];if(!st.rv.includes(clCur))st.rv.push(clCur);st.bad=st.bad.filter(i=>i!==clCur);st.a++;st.hn++;saveT();clCheckDone()});
 $("#clRvW").addEventListener("click",()=>{const st=clS(),P=clPuz(today);if(st.done||clCur<0)return;const w=clWordOf(P,clCur,clDir);if(!w)return;const fix=w.cells.filter(i=>st.f[i]!==P.g[i]);if(!fix.length)return clMsg("That word is already right.");if(!st.start)st.start=Date.now();st.hn=(st.hn||0)+1;st.a++;for(const i of fix){st.f[i]=P.g[i];if(!st.rv.includes(i))st.rv.push(i)}st.bad=st.bad.filter(i=>!w.cells.includes(i));saveT();clCheckDone()});
 
-function ngRender(){bhRender();trRender();clRender();for(const[k,r]of[["bh","bh"],["tr","tr"],["cl","xw"]])$("#ok-"+k).classList.toggle("on",!!T.res[r])}
+function ngRender(){bhRender();trRender();clRender();pkRender();for(const[k,r]of[["bh","bh"],["tr","tr"],["cl","xw"],["pk","pk"]])$("#ok-"+k).classList.toggle("on",!!T.res[r])}
 function ngStatus(){const r=T.res;return{
   bh:r.bh?(r.bh.ok?`Shipped · ${fmtS(r.bh.t)} · ${r.bh.pts} pts`:`Build failed · ${r.bh.c}% cleared`):T.bh?.start?"In progress":"",
   tr:r.tr?(r.tr.ok?`${r.tr.hops} hops (best ${r.tr.par})`:"Timed out"):T.tr?.hops?.length?`In progress · ${T.tr.hops.length} hops`:"",
-  cl:r.xw?CL_TIER[clTier(r.xw)]:T.cl?.v===2&&T.cl.start?`In progress · ${T.cl.f.filter(Boolean).length} letters in`:""}}
-function ngHub(){const s=ngStatus(),N=[["bh","Bug Hunt","Minesweeper in a buggy source file. Clear every safe line without crashing three times.","~3 min"],["tr","Traceroute","Route one word to another, changing one letter per hop, in as few hops as you can.","~2 min"],["cl","Changelog","An 11×11 crossword, with a commit-message clue hidden in it.","~8 min"]];
+  cl:r.xw?CL_TIER[clTier(r.xw)]:T.cl?.v===2&&T.cl.start?`In progress · ${T.cl.f.filter(Boolean).length} letters in`:"",
+  pk:r.pk?`Network up · ${fmtS(r.pk.t)} · ${r.pk.mv} turns`:T.pk?.start?`In progress · ${T.pk.mv} turns`:""}}
+function ngHub(){const s=ngStatus(),N=[["bh","Bug Hunt","Minesweeper in a buggy source file. Clear every safe line without crashing three times.","~3 min"],["tr","Traceroute","Route one word to another, changing one letter per hop, in as few hops as you can.","~2 min"],["cl","Changelog","An 11×11 crossword, with a commit-message clue hidden in it.","~8 min"],["pk","Packet Path","Rotate cable tiles until every rack links back to the core switch with no loose ends.","~3 min"]];
   $("#ngames").innerHTML=N.map(([k,n,d,t])=>{const done=!!T.res[k==="cl"?"xw":k],st=s[k];return `<button class="gc nwc ${done?"dn":""}" data-v="${k}"><div class="top"><span class="k">${t}</span><span class="pill ${done?"d":"nw"}">${done?"✓ Done":"New · testing"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${done?"d":st?"t":""}">${esc(st||"Play now →")}</span></button>`}).join("")}
+
+/* ===== Packet Path (rotate tiles until the network is one tree) ===== */
+const PK_N=7,PK_SRC=24,PKD=[[-1,0,1,4],[0,1,2,8],[1,0,4,1],[0,-1,8,2]];/* dr,dc,bit,opposite bit */
+const pkRot=(m,k=1)=>{for(let j=0;j<(k&3);j++)m=((m<<1)|(m>>3))&15;return m};
+function pkPuz(k){const id="pk"+k;if(memo[id])return memo[id];const n=PK_N,N=n*n;
+  for(let a=0;a<200;a++){const r=rng("pk|"+k+"|"+a),m=Array(N).fill(0),inT=Array(N).fill(false),deg=Array(N).fill(0);inT[PK_SRC]=true;let cnt=1,stuck=false;
+    while(cnt<N){const fr=[];for(let i=0;i<N;i++)if(inT[i]&&deg[i]<3)for(const[dr,dc,b,o]of PKD){const R=Math.floor(i/n)+dr,C=i%n+dc;if(R<0||C<0||R>=n||C>=n)continue;const j=R*n+C;if(!inT[j])fr.push([i,j,b,o])}
+      if(!fr.length){stuck=true;break}
+      const[i,j,b,o]=fr[Math.floor(r()*fr.length)];m[i]|=b;m[j]|=o;deg[i]++;deg[j]++;inT[j]=true;cnt++}
+    if(stuck)continue;
+    const leaves=m.filter((x,i)=>i!==PK_SRC&&[1,2,4,8].includes(x)).length;if(leaves<9||leaves>17)continue;
+    const base=m.map(x=>pkRot(x,Math.floor(r()*4)));let par=0;
+    for(let i=0;i<N;i++){let c=0;while(pkRot(base[i],c)!==m[i])c++;par+=c}
+    if(par<N)continue;
+    return memo[id]={base,sol:m,par,racks:m.map((x,i)=>i!==PK_SRC&&[1,2,4,8].includes(x))}}}
+const pkS=()=>{if(T.pk&&T.pk.v===1)return T.pk;return T.pk={v:1,r:Array(PK_N*PK_N).fill(0),lk:[],mv:0,start:0,end:0,done:false}};
+const pkCur=(st,P)=>P.base.map((b,i)=>pkRot(b,st.r[i]));
+function pkLit(cur){const n=PK_N,seen=new Set([PK_SRC]),q=[PK_SRC];let loose=0;
+  for(let i=0;i<n*n;i++)for(const[dr,dc,b,o]of PKD){if(!(cur[i]&b))continue;const R=Math.floor(i/n)+dr,C=i%n+dc;if(R<0||C<0||R>=n||C>=n||!(cur[R*n+C]&o))loose++}
+  while(q.length){const i=q.pop();for(const[dr,dc,b,o]of PKD){if(!(cur[i]&b))continue;const R=Math.floor(i/n)+dr,C=i%n+dc;if(R<0||C<0||R>=n||C>=n)continue;const j=R*n+C;if(cur[j]&o&&!seen.has(j)){seen.add(j);q.push(j)}}}
+  return{seen,loose}}
+let pkBuilt="",pkLp=0;
+function pkSvg(m,i,P){const arms={1:"M50 50V0",2:"M50 50H100",4:"M50 50V100",8:"M50 50H0"};let d="";for(const b of[1,2,4,8])if(m&b)d+=arms[b];
+  const hub=i===PK_SRC?`<rect x="24" y="30" width="52" height="40" rx="7" class="pkhub"/><path d="M33 44h34M33 56h34" class="pkhl"/>`:P.racks[i]?`<rect x="31" y="26" width="38" height="48" rx="5" class="pkrk"/><path d="M38 38h24M38 50h24M38 62h24" class="pkrl"/>`:`<circle cx="50" cy="50" r="9" class="pkj"/>`;
+  return`<span class="pkr"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}" class="pkw"/>${i===PK_SRC||P.racks[i]?"":hub}</svg></span>${i===PK_SRC||P.racks[i]?`<span class="pki"><svg viewBox="0 0 100 100" aria-hidden="true">${hub}</svg></span>`:""}`}
+function pkRender(){const st=pkS(),P=pkPuz(today),n=PK_N,N=n*n,res=T.res.pk,over=st.done||!!res,g=$("#pkg");
+  $("#pkNo").textContent="#"+numFor(today);$("#pkT").textContent=fmtS(elapsed(st));$("#pkMv").textContent=st.mv;$("#pkPar").textContent=P.par;
+  if(pkBuilt!==today||g.children.length!==N){pkBuilt=today;g.innerHTML=P.base.map((b,i)=>`<button type="button" class="pkt" data-pk="${i}">${pkSvg(b,i,P)}</button>`).join("")}
+  const cur=pkCur(st,P),{seen,loose}=pkLit(cur),lk=new Set(st.lk),racks=P.racks.filter(Boolean).length,litR=P.racks.filter((x,i)=>x&&seen.has(i)).length;
+  [...g.children].forEach((el,i)=>{el.querySelector(".pkr").style.transform=`rotate(${st.r[i]*90}deg)`;el.classList.toggle("on",seen.has(i));el.classList.toggle("lk",lk.has(i));el.disabled=over;
+    el.setAttribute("aria-label",`${i===PK_SRC?"Core switch":P.racks[i]?"Rack":"Cable"}, row ${Math.floor(i/n)+1} column ${i%n+1}${seen.has(i)?", connected":""}${lk.has(i)?", locked":""}`)});
+  g.classList.toggle("done",over);$("#pkRk").textContent=`${litR}/${racks}`;$("#pkLoose").textContent=loose;
+  if(res)$("#pkRes").innerHTML=`<div class="res"><h3>Network up</h3><p>Every rack reaches the core switch, no loose ends, in ${fmtS(res.t)} and ${res.mv} turns (shortest is ${res.par}). <span class="xp">+${xpOf("pk",res)} XP</span></p><div class="row2"><button class="btn" data-v="shift">Back to the shift</button></div></div>`;else $("#pkRes").innerHTML=""}
+function pkAct(i,lock){const st=pkS(),P=pkPuz(today);if(st.done||T.res.pk)return;
+  if(lock){const at=st.lk.indexOf(i);if(at>=0)st.lk.splice(at,1);else st.lk.push(i);saveT();return pkRender()}
+  if(st.lk.includes(i)){pkMsg("That tile is locked. Right-click or hold it to unlock.");return}
+  if(!st.start)st.start=Date.now();st.r[i]++;st.mv++;
+  const{seen,loose}=pkLit(pkCur(st,P));
+  if(seen.size===PK_N*PK_N&&!loose){st.done=true;st.end=Date.now();saveT();pkRender();return record("pk",{ok:true,t:elapsed(st),mv:st.mv,par:P.par})}
+  saveT();pkRender()}
+function pkMsg(t){$("#pkMsg").textContent=t;clearTimeout(pkMsg.t);pkMsg.t=setTimeout(()=>$("#pkMsg").textContent="",2400)}
+$("#pkg").addEventListener("click",e=>{const b=e.target.closest("[data-pk]");if(!b)return;if(Date.now()-pkLp<600)return;pkAct(+b.dataset.pk,e.shiftKey)});
+$("#pkg").addEventListener("contextmenu",e=>{const b=e.target.closest("[data-pk]");if(!b)return;e.preventDefault();if(Date.now()-pkLp<600)return;pkAct(+b.dataset.pk,true)});
+$("#pkg").addEventListener("keydown",e=>{const b=e.target.closest("[data-pk]");if(!b)return;const i=+b.dataset.pk,n=PK_N;
+  if(e.key==="l"||e.key==="L"){e.preventDefault();return pkAct(i,true)}
+  const mv={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key];if(mv==null)return;e.preventDefault();const j=i+mv;
+  if(j<0||j>=n*n||(Math.abs(mv)===1&&Math.floor(j/n)!==Math.floor(i/n)))return;$(`[data-pk="${j}"]`).focus()});
+{let lpT=null;$("#pkg").addEventListener("touchstart",e=>{const c=e.target.closest("[data-pk]");if(!c)return;lpT=setTimeout(()=>{lpT=null;pkLp=Date.now();pkAct(+c.dataset.pk,true);if(navigator.vibrate)navigator.vibrate(20)},420)},{passive:true});
+  for(const ev of["touchend","touchmove","touchcancel"])$("#pkg").addEventListener(ev,()=>{if(lpT){clearTimeout(lpT);lpT=null}},{passive:true})}
 
 /* ---------- hub, board, career ---------- */
 function gameStatus(){const r=sdOf(me)[today]||{},n=!!notes[me]?.d?.[today]?.w?.length,pl=T.pl,cs=T.cs;
@@ -1442,11 +1517,12 @@ function renderHub(){const s=gameStatus();renderTeam();renderGameBoards();
   $("#bgames").innerHTML=B3.map(([k,n,d,st])=>`<button class="gc" data-bv="${k}" style="min-height:170px"><div class="top"><span class="k">bonus</span><span class="pill ${st?"d":""}">${st?"Done":"Optional"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${st?"d":""}">${esc(st||"Play →")}</span></button>`).join("");
   for(const k of["pr","cs","oh","tc","pw","db"])$("#ok-"+k).classList.toggle("on",s.done[k])}
 /* today's board: main games (Password Policy included), the Debug tag and the full-shift bonus only */
-function shiftXp(u){const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length;let x=0;for(const g of["pl","pr","ps","cs","oh","tc","pw","bh","tr","cl","xw"])x+=xpOf(g,r[g]);if(n)x+=10;if(n&&!mustVote(u,today)&&(r.pl||(r.pr&&(r.ps||noPS(today))))&&r.cs&&r.oh&&r.tc&&(r.pw||!isNew(today)))x+=20;return x}
+function shiftXp(u){const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length;let x=0;for(const g of["pl","pr","ps","cs","oh","tc","pw","bh","tr","cl","xw","pn","pk","rs"])x+=xpOf(g,r[g]);if(n)x+=10;if(n&&!mustVote(u,today)&&(r.pl||(r.pr&&(r.ps||noPS(today))))&&r.cs&&r.oh&&r.tc&&(r.pw||!isNew(today)))x+=20;return x}
 const GRES={pr:o=>({t:`${o.n}/3 · ${o.g} guesses`,ok:!!o.ok,k:[o.n,-o.g]}),cs:o=>({t:o.ok?(o.m?`${o.m} wrong`:"Clean patch"):"Outage",ok:!!o.ok,k:[o.ok?1:0,-(o.m||0)]}),
   oh:o=>({t:`${(o.s||0).toLocaleString()} pts`,ok:true,k:[o.s||0]}),tc:o=>({t:`${(o.s||0).toLocaleString()} pts · ${o.w||0} words`,ok:true,k:[o.s||0]}),
   pw:o=>({t:`${o.n}/5 · ${o.pts??0} pts`,ok:o.n>0,k:[o.pts??0,o.n]}),
-  bh:o=>({t:o.ok?`${o.pts} pts · ${fmtS(o.t)}`:`Failed · ${o.c}%`,ok:!!o.ok,k:[o.pts||0]}),tr:o=>({t:o.ok?`${o.hops} hops · ${fmtS(o.t)}`:"Timed out",ok:!!o.ok,k:[o.ok?1:0,-(o.hops||0),-(o.t||0)]}),xw:o=>({t:(clTier(o)===3?"★ ":"")+CL_TIER[clTier(o)],ok:!!o.ok,k:[clTier(o)]})};
+  bh:o=>({t:o.ok?`${o.pts} pts · ${fmtS(o.t)}`:`Failed · ${o.c}%`,ok:!!o.ok,k:[o.pts||0]}),tr:o=>({t:o.ok?`${o.hops} hops · ${fmtS(o.t)}`:"Timed out",ok:!!o.ok,k:[o.ok?1:0,-(o.hops||0),-(o.t||0)]}),xw:o=>({t:(clTier(o)===3?"★ ":"")+CL_TIER[clTier(o)],ok:!!o.ok,k:[clTier(o)]}),
+  pk:o=>({t:`${fmtS(o.t||0)} · ${o.mv} turns`,ok:true,k:[-(o.t||0),-(o.mv||0)]})};
 const GSHORT={pr:o=>`${o.n}/3 · ${o.g}g`,cs:o=>o.ok?(o.m?`${o.m} miss`:"Clean"):"Outage",oh:o=>(o.s||0).toLocaleString(),tc:o=>(o.s||0).toLocaleString(),pw:o=>`${o.n}/5`};
 const GNAME={pr:"RAID Array",cs:"Cable Sort",oh:"Overheat",tc:"Tab Complete",pw:"Password Policy",...NG_NAME};
 function renderGameBoards(){for(const k of Object.keys(GRES)){const el=$("#gb-"+k);if(!el)continue;
@@ -1620,7 +1696,7 @@ setTimeout(()=>loadDict(),1500);
     db.collection("notes").onSnapshot(snap=>{notes={};for(const d of snap.docs)notes[d.id]=d.data();if(!snap.metadata?.fromCache)freshN=true;got.n=1;ready();if(!draft.note.length)loadDraft();renderAll();resolveNames()},()=>{clearTimeout(timer);setStatus("Couldn't load the team's data.")});
     db.collection("votes").onSnapshot(snap=>{votes={};for(const d of snap.docs)votes[d.id]=d.data();got.v=1;ready();renderAll();resolveNames()},()=>{});
     db.collection("scores").onSnapshot(snap=>{scores={};for(const d of snap.docs)scores[d.id]=d.data();if(!snap.metadata?.fromCache)freshS=true;got.s=1;
-      const mine=scores[me]?.d?.[today]||{};let ch=false;for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw"])if(mine[g]&&!T.res[g]){T.res[g]=mine[g];ch=true}if(ch)saveT();
+      const mine=scores[me]?.d?.[today]||{};let ch=false;for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw","pn","pk","rs"])if(mine[g]&&!T.res[g]){T.res[g]=mine[g];ch=true}if(ch)saveT();
       pushScores();ready();renderAll();resolveNames()},()=>{});
   }catch(e){clearTimeout(timer);setStatus("Solo mode: couldn't reach the team server. Reload to try again.")}
 })();
