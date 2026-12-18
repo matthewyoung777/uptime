@@ -850,7 +850,7 @@ async function pushScores(){
 }
 
 /* ---------- progression ---------- */
-const LEVELS=[["Intern",0,"A label bin and your first shift"],["Help Desk",225,"+5 Ransomware labels"],["Junior SysAdmin",540,"Fancy words label pack"],["SysAdmin",990,"A third daily Ransomware swap"],["Network Engineer",1575,"+5 more Ransomware labels"],["SRE",2340,"Drama words label pack"],["Senior SRE",3330,"A fourth daily Ransomware swap"],["Staff Engineer",4500,"1 blank Ransomware label a day"],["Principal Engineer",5940,"+5 more Ransomware labels"],["Data Center Architect",7650,"Gold-plated labels"],["Root",9675,"2 blank labels a day and the root glow"]];
+const LEVELS=[["Intern",0,"A label bin and your first shift"],["Help Desk",225,"+5 Ransomware labels"],["Junior SysAdmin",520,"Fancy words label pack"],["SysAdmin",900,"A third daily Ransomware swap"],["Network Engineer",1395,"+5 more Ransomware labels"],["SRE",2040,"Drama words label pack"],["Senior SRE",2875,"A fourth daily Ransomware swap"],["Staff Engineer",3960,"1 blank Ransomware label a day"],["Principal Engineer",5370,"+5 more Ransomware labels"],["Data Center Architect",7205,"Gold-plated labels"],["Root",9590,"2 blank labels a day and the root glow"]];
 const perks=lv=>({extra:(lv>=1?5:0)+(lv>=4?5:0)+(lv>=8?5:0),jargon:lv>=2,incident:lv>=5,swaps:2+(lv>=3?1:0)+(lv>=6?1:0),wild:lv>=10?2:lv>=7?1:0,gold:lv>=9});
 const levelOf=xp=>{let l=0;LEVELS.forEach((L,i)=>{if(xp>=L[1])l=i});return l};
 const xpOf=(g,o)=>!o?0:g==="pr"?(o.ok?Math.min(35,15+5*(RMAX-o.g)):5+4*o.n):g==="ps"?(o.ok?Math.min(35,15+4*(SMAX-o.g)):5+4*o.n):g==="pl"?(o.ok?10+5*(6-o.g):5):g==="cs"?(o.ok?15+5*(3-Math.min(3,o.m)):5):g==="oh"?Math.min(30,5+Math.floor((o.s||0)/150)):g==="tc"?Math.min(30,5+Math.floor((o.s||0)/40)):g==="pw"?(o.pts!=null?Math.min(30,Math.max(3,Math.round(o.pts/16))):(o.ok?15:2*o.n)):g==="lb"?(o.ok?(o.bal?30:25):5):g==="pg"?Math.min(30,2*o.n):g==="bh"?(o.ok?Math.min(30,Math.max(10,Math.round((o.pts||0)/33))):Math.max(3,Math.round((o.c||0)/12))):g==="tr"?(o.ok?Math.max(10,Math.min(30,30-5*(o.hops-o.par))):5):g==="cl"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/30)-4*(o.a||0)):5):g==="xw"?[10,40,60,100][clTier(o)]:g==="pn"?(o.ok?Math.max(o.h?5:10,30-Math.floor((o.t||0)/20)-6*(o.h||0)):0):g==="pk"?(o.ok?Math.max(10,Math.min(30,30-Math.floor((o.t||0)/20)-Math.floor(Math.max(0,(o.mv||0)-(o.par||0))/5))):0):g==="rs"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/20)):0):0;
@@ -867,9 +867,11 @@ const tally=k=>{const c={};for(const[u,v]of Object.entries(votes)){const t=v?.d?
 /* Mastermind: at least 2 votes and nobody tied for the lead */
 const goldOf=(c,u)=>{const v=c[u]||0,vals=Object.values(c),max=Math.max(0,...vals);return v>=2&&v===max&&vals.filter(x=>x===max).length===1};
 function sdOf(u){const d={...(scores[u]?.d||{})};if(u===me)d[today]={...(d[today]||{}),...T.res};return d}
-/* Dec 18: shift grew from 6 to 9 games, so level thresholds went up 1.5x and XP earned before then counts 1.5x (nobody changes level) */
-const XP_CUT="2026-12-18",XP_OLD=1.5;
-function stats(u){
+/* Dec 18: shift grew from 6 to 9 games. Level gaps now grow 1.3x per level. XP earned before XP_CUT is mapped level by level
+   from the old thresholds onto the new ones (xpConv), so every player keeps the same level and progress bar. */
+const XP_CUT="2026-12-18",XP_OLDT=[0,150,360,660,1050,1560,2220,3000,3960,5100,6450];
+const xpConv=p=>{const T=LEVELS.map(l=>l[1]),n=XP_OLDT.length-1;if(p>=XP_OLDT[n])return T[n]+(p-XP_OLDT[n])*T[n]/XP_OLDT[n];let i=0;while(p>=XP_OLDT[i+1])i++;return T[i]+(p-XP_OLDT[i])/(XP_OLDT[i+1]-XP_OLDT[i])*(T[i+1]-T[i])};
+function stats(u){let pre=0;
   const sd=sdOf(u),nd=notes[u]?.d||{};
   const days=[...new Set([...Object.keys(sd),...Object.keys(nd)])].filter(k=>Object.keys(sd[k]||{}).length||nd[k]?.w?.length).sort();
   const set=new Set(days),vr=voteRound();let xp=0,got=0,wins=0,unan=0,best=0,run=0,prev=null,nn=0,full=0,raidOK=0,psB=99,tcB=0,pwOK=0,lbBal=0,pgB=0,csP=0,ohB=0,xpT=0;
@@ -880,8 +882,8 @@ function stats(u){
     if(hasN){nn++;x+=10;if(closedR(k,vr)){const c=tally(k),v=c[u]||0,max=Math.max(0,...Object.values(c));got+=v;x+=15*v;if(goldOf(c,u)){wins++;x+=50}
       const voters=Object.entries(votes).filter(([w,y])=>w!==u&&y?.d?.[k]).length;if(v>=2&&v===voters)unan++}}
     if(hasN&&!mustVote(u,k)&&(s.pl||(s.pr&&(s.ps||noPS(k))))&&s.cs&&s.oh&&s.tc&&(s.pw||!isNew(k))&&(k<"2026-12-18"||(s.bh&&s.tr&&s.pk))){full++;x+=20}
-    xp+=k<XP_CUT?x*XP_OLD:x;if(k===today)xpT=x}
-  const cast=Object.keys(votes[u]?.d||{}).length;for(const k of Object.keys(votes[u]?.d||{}))xp+=k<XP_CUT?5*XP_OLD:5;xp=Math.round(xp);if(Object.entries(votes[u]?.t||{}).some(([k,t])=>votes[u]?.d?.[k]&&dk(new Date(t))===today))xpT+=5;
+    if(k<XP_CUT)pre+=x;else xp+=x;if(k===today)xpT=x}
+  const cast=Object.keys(votes[u]?.d||{}).length;for(const k of Object.keys(votes[u]?.d||{}))if(k<XP_CUT)pre+=5;else xp+=5;xp=Math.round(xp+xpConv(pre));if(Object.entries(votes[u]?.t||{}).some(([k,t])=>votes[u]?.d?.[k]&&dk(new Date(t))===today))xpT+=5;
   let streak=0,k=set.has(today)?today:prevDay(today);while(set.has(k)){streak++;k=prevDay(k)}
   return{xp,xpT,lv:levelOf(xp),notes:nn,got,wins,unan,best,streak,cast,full,raidOK,psB,tcB,pwOK,lbBal,pgB,csP,ohB,live:set.has(today)}}
 const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Full shift","Play every main game in a day",s=>s.full>=1],["Week on the floor","7 full shifts",s=>s.full>=7],["RAID rebuilt","Rebuild all 3 drives in RAID array",s=>s.raidOK>=1],["Clean patch","Solve Cable Sort with no mistakes",s=>s.csP>=1],["Ice cold","Score 3,000 in Overheat",s=>s.ohB>=3000],["Autocomplete","Score 1,000 in Tab Complete",s=>s.tcB>=1000],["Strong password","Crack all 5 passwords in a day",s=>s.pwOK>=1],["First +1","Get a vote on a Ransomware note",s=>s.got>=1],["Mastermind","Win a day of Ransomware",s=>s.wins>=1],["Unanimous","Win every Ransomware vote cast in a day",s=>s.unan>=1],["Three nines","3-day uptime streak",s=>s.best>=3],["Five nines","7-day uptime streak",s=>s.best>=7],["Root access","Reach Root",s=>s.lv>=10]];
