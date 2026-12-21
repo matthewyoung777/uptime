@@ -878,8 +878,11 @@ function cycOrd(name,n,c,avoid,fr=3){const key=name+"|"+n+"|"+c;if(CY[key])retur
   if(c===0&&avoid&&avoid.length)o=[...o.filter(x=>!avoid.includes(x)),...o.filter(x=>avoid.includes(x))];
   else if(c>0){const recent=new Set(cycOrd(name,n,c-1,avoid,fr).slice(n-Math.floor(n/fr))),fresh=o.filter(x=>!recent.has(x)),head=fresh.slice(0,Math.floor(n/fr)),hs=new Set(head);o=[...head,...o.filter(x=>!hs.has(x))]}
   return CY[key]=o}
-const cycIdx=(name,n,k,avoid)=>{const i=dayNo(k)-SW,c=Math.floor(i/n);return cycOrd(name,n,c,avoid)[i-c*n]};
-const permDay=(name,pool,k,m,avoid,fr)=>{const per=Math.floor(pool.length/m),i=dayNo(k)-SW,c=Math.floor(i/per),o=cycOrd(name,pool.length,c,avoid,fr),j=(i-c*per)*m;return o.slice(j,j+m).map(x=>pool[x])};
+/* Daily rotations count shift days from Dec 21 on (weekends skipped), so weekends no longer use up puzzles.
+   Days before ROT_FROM keep their calendar-day position, so past puzzles and today's are unchanged. */
+const ROT_FROM="2026-12-21",rotNo=k=>k<ROT_FROM?dayNo(k)-SW:dayNo(ROT_FROM)-SW+numFor(k)-numFor(ROT_FROM);
+const cycIdx=(name,n,k,avoid)=>{const i=rotNo(k),c=Math.floor(i/n);return cycOrd(name,n,c,avoid)[i-c*n]};
+const permDay=(name,pool,k,m,avoid,fr)=>{const per=Math.floor(pool.length/m),i=rotNo(k),c=Math.floor(i/per),o=cycOrd(name,pool.length,c,avoid,fr),j=(i-c*per)*m;return o.slice(j,j+m).map(x=>pool[x])};
 const HOLI_ANS=new Set("elves sleds merry jolly gifts cocoa".split(" ")),ANS_OLD=PL_ANS.slice(0,184),ANS_YEAR=PL_ANS.filter(w=>!HOLI_ANS.has(w));
 const ansPool=k=>isDec(k)?PL_ANS:ANS_YEAR;
 const HOLI_SYM=/holiday|North Pole|tinsel|ugly sweater|naughty list/,SYM_YEAR=SYM.filter(x=>!HOLI_SYM.test(x));
