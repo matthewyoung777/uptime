@@ -1277,9 +1277,19 @@ function bonusRender(){pwRender();lbRender();$("#ok-lb").classList.toggle("on",!
 
 /* ---------- Debug ---------- */
 let draft={},pickI=null;const dKey="patchnotes-draft";
-function handTiles(){const s=draft.swaps,r=rng(me+"|"+today+"|"+s),r2=rng(me+"|"+today+"|"+s+"|pack"),gn=GEN(today);
-  const base=[...pick(r,FUNC,24),...pick(r,SUF,6),...pick(r,gn?VERBS2:VERBS,18),...pick(r,gn?CONTENT2:CONTENT,30+P.extra)].map((w,i)=>({id:s+"-"+i,w}));
-  const pack=[...(P.jargon?pick(r2,gn?FANCY:JARGON,4):[]),...(P.incident?pick(r2,gn?DRAMA:INCIDENT,4):[])].map((w,i)=>({id:s+"-p"+i,w}));return[...base,...pack]}
+/* Ransomware bins: from RW_FRESH on, the first bin of each shift takes its verbs, nouns and bonus words from a per-player rotation, so none
+   of them repeat from your previous shift's first bin. Each list is shuffled once per cycle; shift j>0 of a cycle takes window j, shift 0 takes
+   window 0 plus the leftovers, minus the previous shift's words. Swapped bins still draw at random; glue words (FUNC, SUF) stay random. */
+const RW_FRESH="2026-12-22";
+function rwWin(list,salt,n,size,ex0,exPrev){const per=Math.max(2,Math.floor(list.length/size)-1),perm=c=>shuf(rng(me+"|"+salt+"|"+c),list),c=Math.floor(n/per),j=n%per,p=perm(c),rest=p.slice(per*size);
+  const ex=new Set(ex0||[]);if(!j&&c)for(const w of rwWin(list,salt,n-1,size,exPrev))ex.add(w);
+  const cand=j?(ex.size?[...p.slice(j*size,(j+1)*size),...rest]:p.slice(j*size,(j+1)*size)):[...p.slice(0,size),...rest];return cand.filter(w=>!ex.has(w)).slice(0,size)}
+function rwOld(k,gn){const r=rng(me+"|"+k+"|0"),r2=rng(me+"|"+k+"|0|pack");pick(r,FUNC,24);pick(r,SUF,6);return{v:pick(r,gn?VERBS2:VERBS,18),c:pick(r,gn?CONTENT2:CONTENT,45),f:pick(r2,gn?FANCY:JARGON,4),d:pick(r2,gn?DRAMA:INCIDENT,4)}}
+function handTiles(){const s=draft.swaps,r=rng(me+"|"+today+"|"+s),r2=rng(me+"|"+today+"|"+s+"|pack"),gn=GEN(today),fr=s===0&&today>=RW_FRESH,n=numFor(today);
+  const V=gn?VERBS2:VERBS,C=gn?CONTENT2:CONTENT,F=gn?FANCY:JARGON,D=gn?DRAMA:INCIDENT,pk=prevShift(today),o=fr&&pk<RW_FRESH?rwOld(pk,GEN(pk)):{},o2=fr&&pk===RW_FRESH?rwOld(prevShift(pk),GEN(prevShift(pk))):{},C2=C.filter(w=>!V.includes(w));
+  const glue=[...pick(r,FUNC,24),...pick(r,SUF,6)],verbs=fr?rwWin(V,"rwv",n,18,[...(o.v||[]),...(o.c||[])],[...(o2.v||[]),...(o2.c||[])]):pick(r,V,18),cont=fr?rwWin(C2,"rwc",n,45,o.c,o2.c).slice(0,30+P.extra):pick(r,C,30+P.extra);
+  const base=[...glue,...verbs,...cont].map((w,i)=>({id:s+"-"+i,w}));
+  const pack=[...(P.jargon?(fr?rwWin(F,"rwf",n,4,o.f,o2.f):pick(r2,F,4)):[]),...(P.incident?(fr?rwWin(D,"rwd",n,4,o.d,o2.d):pick(r2,D,4)):[])].map((w,i)=>({id:s+"-p"+i,w}));return[...base,...pack]}
 function loadDraft(){const d=ls.get(dKey);draft=(d&&d.date===today&&d.me===me)?d:{date:today,me,swaps:0,wild:0,note:[]};draft.wild=draft.wild||0;
   const sub=notes[me]?.d?.[today];if(!draft.note.length&&sub)draft.note=sub.w.map((w,i)=>({id:"x-"+i,w}))}
 const saveDraft=()=>ls.set(dKey,draft);
