@@ -1640,6 +1640,9 @@ const notReady=()=>db&&!freshP;
    Done for the shift = today's clue sent AND every clue from the previous shift day guessed. ===== */
 const LY_SCALES=[["Useless","Essential"],["Cold","Hot"],["Overrated","Underrated"],["Low priority","Drop everything"],["Quick fix","Total rewrite"],["Quiet","Deafening"],["Cheap","Expensive"],["Legacy","Cutting-edge"],["Boring","Thrilling"],["Harmless","Catastrophic"],["Rare","Everywhere"],["Slow","Fast"],["Fragile","Indestructible"],["Forgettable","Unforgettable"],["Junk food","Health food"],["Tiny","Enormous"],["Ugly","Beautiful"],["Normal","Weird"],["Bad idea","Good idea"],["Obscure","Famous"],["Calm","Chaotic"],["Smells bad","Smells good"],["Old-fashioned","Futuristic"],["Easy to learn","Hard to master"],["Overpaid","Underpaid"],["Dumb","Genius"],["Introvert","Extrovert"],["Sad song","Happy song"],["Mild","Spicy"],["Risky","Safe"],["Hated","Loved"],["Casual","Formal"],["Temporary fix","Permanent fix"],["Nobody uses it","Everybody uses it"],["Scary","Cute"],["Simple","Complicated"],["Waste of time","Worth every minute"],["Messy","Tidy"],["Villain","Hero"],["Unhealthy","Healthy"]];
 const lySecret=(u,k=today)=>{const r=rng("ly|"+k+"|"+u);return{s:LY_SCALES[Math.floor(r()*LY_SCALES.length)],t:5+Math.floor(r()*91)}};
+/* Always use lySec, not lySecret. Until Dec 21 the form was drawn before the player id was known, so every clue was written for the "local"
+   scale. Clues sent since the fix carry k (the author's id); Dec 21 clues without it are shown and scored on the scale their author saw. */
+const lySec=(u,k=today)=>{const l=pday(u,k).ly;return lySecret(k==="2026-12-21"&&l?.c&&!l.k?"local":u,k)};
 const lyPts=(g,t)=>{const d=Math.abs(g-t);return d<=4?4:d<=9?3:d<=15?2:d<=22?1:0};
 const lyClueOn=(u,k)=>pday(u,k).ly?.c||"";
 const lyPrev=()=>prevShift(today);
@@ -1654,32 +1657,32 @@ function lyBar(sec,opts={}){const {s,t}=sec;let z="";
   if(opts.needle!=null)z+=`<div class="lyn" style="left:${opts.needle}%"></div>`;
   return`<div class="lyl"><span>${esc(s[0])}</span><span>${esc(s[1])}</span></div><div class="lyb">${z}</div>`}
 function lyResult(){const mine=pday(me).ly||{},sent=!!mine.c,p=lyPrev(),todo=lyTodo();let pts=0,n=0,rx=0;
-  for(const u of todo){const g=mine.g?.[u];if(g){n++;pts+=lyPts(g.v,lySecret(u,p).t)}}
-  if(lyClueOn(me,p))for(const w of Object.keys(plays)){if(w===me)continue;const g=pday(w).ly?.g?.[me];if(g)rx+=lyPts(g.v,lySecret(me,p).t)}
+  for(const u of todo){const g=mine.g?.[u];if(g){n++;pts+=lyPts(g.v,lySec(u,p).t)}}
+  if(lyClueOn(me,p))for(const w of Object.keys(plays)){if(w===me)continue;const g=pday(w).ly?.g?.[me];if(g)rx+=lyPts(g.v,lySec(me,p).t)}
   return{sent,n,of:todo.length,all:n>=todo.length,pts,rx}}
 function lySync(){const r=lyResult();if(!r.sent&&!r.n&&!r.rx)return;const cur=T.res.ly;if(cur&&["sent","n","of","all","pts","rx"].every(k=>cur[k]===r[k]))return;
   if(!cur)return record("ly",r);T.res.ly=r;saveT();pushScores();renderXP?.();renderHub?.()}
-function lyRender(){if(!$("#lyMine"))return;const sec=lySecret(me),mine=pday(me).ly||{},p=lyPrev(),pName=wkName(p);$("#lyNo").textContent="#"+numFor(today);
+function lyRender(){if(!$("#lyMine"))return;const sec=lySec(me),mine=pday(me).ly||{},p=lyPrev(),pName=wkName(p);$("#lyNo").textContent="#"+numFor(today);
   /* last shift's clue results (guesses arrive today) */
   let last="";const lc=lyClueOn(me,p);
-  if(lc){const ps=lySecret(me,p),pins=[];let tot=0;for(const w of Object.keys(plays)){if(w===me)continue;const g=pday(w).ly?.g?.[me];if(g){const pt=lyPts(g.v,ps.t);tot+=pt;pins.push({v:g.v,lab:ini(w),title:`${nm(w)}: ${pt} pts`})}}
+  if(lc){const ps=lySec(me,p),pins=[];let tot=0;for(const w of Object.keys(plays)){if(w===me)continue;const g=pday(w).ly?.g?.[me];if(g){const pt=lyPts(g.v,ps.t);tot+=pt;pins.push({v:g.v,lab:ini(w),title:`${nm(w)}: ${pt} pts`})}}
     last=`<div class="pxch"><div class="lyclue"><small>Your clue from ${esc(pName)}</small>"${esc(lc)}"</div>${lyBar(ps,{show:true,pins})}<div class="lyres">${pins.length?`<span><b>${pins.length}</b> teammate${pins.length===1?"":"s"} guessed it today</span><span class="pt">+${Math.min(10,tot)} bonus XP</span>`:"<span>No guesses yet today.</span>"}</div></div>`}
   if(!freshP&&!mine.c){$("#lyMine").innerHTML=`<h3>Today's signal</h3><p class="tempty">Loading the team's signals…</p>`}
-  else if(!mine.c){if(!$("#lyForm"))$("#lyMine").innerHTML=`<h3>Today's signal <small>only you can see the target · teammates guess it next shift</small></h3>${lyBar(sec,{show:true})}<form class="lyf" id="lyForm" autocomplete="off"><input type="text" id="lyClueIn" maxlength="40" placeholder="Write a clue that points at the green line" aria-label="Your clue" data-1p-ignore="true" data-lpignore="true"><button class="btn go" id="lySend">Send signal</button></form><p class="tip">One short clue, up to 40 characters. Don't use the scale's own words.</p><div id="lyLast">${last}</div>`;else{const l=$("#lyLast");if(l)l.innerHTML=last}}
+  else if(!mine.c){if($("#lyForm")?.dataset.k!==me+"|"+today)$("#lyMine").innerHTML=`<h3>Today's signal <small>only you can see the target · teammates guess it next shift</small></h3>${lyBar(sec,{show:true})}<form class="lyf" id="lyForm" data-k="${esc(me+"|"+today)}" autocomplete="off"><input type="text" id="lyClueIn" maxlength="40" placeholder="Write a clue that points at the green line" aria-label="Your clue" data-1p-ignore="true" data-lpignore="true"><button class="btn go" id="lySend">Send signal</button></form><p class="tip">One short clue, up to 40 characters. Don't use the scale's own words.</p><div id="lyLast">${last}</div>`;else{const l=$("#lyLast");if(l)l.innerHTML=last}}
   else $("#lyMine").innerHTML=`<h3>Today's signal <small>sent · teammates guess it next shift</small></h3><div class="lyclue"><small>Your clue</small>"${esc(mine.c)}"</div>${lyBar(sec,{show:true})}${last}`;
   const todo=lyTodo().sort((a,b)=>(!!lyGuessOf(me,a))-(!!lyGuessOf(me,b))||(pday(a,p).ly.t||0)-(pday(b,p).ly.t||0));
   const open=todo.filter(u=>!lyGuessOf(me,u)).length;
   $("#lyInH").textContent=`Signals from ${pName}`;
   $("#lyCount").textContent=todo.length?(open?`${open} left to guess`:"all guessed"):"";
-  $("#lyIn").innerHTML=todo.length?todo.map(u=>{const s2=lySecret(u,p),g=lyGuessOf(me,u),c=esc(lyClueOn(u,p));
+  $("#lyIn").innerHTML=todo.length?todo.map(u=>{const s2=lySec(u,p),g=lyGuessOf(me,u),c=esc(lyClueOn(u,p));
     if(!g){const v=lySlide[u]??50;return`<div class="pxch" data-lyu="${esc(u)}"><div class="lyclue"><small>From ${esc(nm(u))}</small>"${c}"</div>${lyBar(s2,{needle:v})}<input type="range" class="lyr" min="0" max="100" value="${v}" data-lyr="${esc(u)}" aria-label="Your guess for ${esc(nm(u))}'s clue"><div class="lyf"><button class="btn go" data-lyg="${esc(u)}">Lock in guess</button></div></div>`}
     const pt=lyPts(g.v,s2.t),pins=[{v:g.v,lab:"You",me:true}];for(const w of Object.keys(plays)){if(w===me||w===u)continue;const og=pday(w).ly?.g?.[u];if(og)pins.push({v:og.v,lab:ini(w),title:nm(w)})}
     return`<div class="pxch"><div class="lyclue"><small>From ${esc(nm(u))}</small>"${c}"</div>${lyBar(s2,{show:true,pins})}<div class="lyres"><span>You guessed <b>${g.v}</b>, the target was <b>${s2.t}</b></span>${pt?`<span class="pt">+${pt} pt${pt>1?"s":""}</span>`:`<span style="color:var(--acc);font-weight:700">Missed</span>`}</div></div>`}).join(""):`<p class="tempty">Nobody else sent a signal on ${esc(pName)}, so there's nothing to guess today.</p>`;
   lySync()}
-document.addEventListener("submit",async e=>{if(e.target.id!=="lyForm")return;e.preventDefault();const v=$("#lyClueIn").value.trim().replace(/\s+/g," ");
+document.addEventListener("submit",async e=>{if(e.target.id!=="lyForm")return;e.preventDefault();if(e.target.dataset.k!==me+"|"+today){lyRender();return teamMsg("#lyMsg","A new signal just loaded. Check the scale and write your clue again.")}const v=$("#lyClueIn").value.trim().replace(/\s+/g," ");
   if(!v)return teamMsg("#lyMsg","Write a clue first.");if(notReady())return teamMsg("#lyMsg","Still connecting to the team. Try again in a moment.");
-  const sec=lySecret(me),low=v.toLowerCase();if(sec.s.some(w=>low.includes(w.toLowerCase())))return teamMsg("#lyMsg","Your clue can't use the scale's own words.");
-  $("#lySend").disabled=true;await playSave(d=>{d.ly={...(d.ly||{}),c:v.slice(0,40),t:Date.now()}})});
+  const sec=lySec(me),low=v.toLowerCase();if(sec.s.some(w=>low.includes(w.toLowerCase())))return teamMsg("#lyMsg","Your clue can't use the scale's own words.");
+  $("#lySend").disabled=true;await playSave(d=>{d.ly={...(d.ly||{}),c:v.slice(0,40),t:Date.now(),k:me}})});
 document.addEventListener("input",e=>{const r=e.target.closest("[data-lyr]");if(!r)return;const u=r.dataset.lyr;lySlide[u]=+r.value;const card=r.closest("[data-lyu]"),n=card&&card.querySelector(".lyn");if(n)n.style.left=r.value+"%"});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-lyg]");if(!b)return;const u=b.dataset.lyg;if(notReady())return teamMsg("#lyMsg","Still connecting to the team. Try again in a moment.");
   if(lyGuessOf(me,u))return;const v=lySlide[u]??50;b.disabled=true;await playSave(d=>{const ly=d.ly||(d.ly={});ly.g={...(ly.g||{}),[u]:{v,t:Date.now()}}})});
