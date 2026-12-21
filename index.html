@@ -652,6 +652,80 @@ body.ingame .pkg{max-width:min(500px,max(320px,calc(100vh - 270px)))}
     <div id="pkRes"></div><div class="gb" id="gb-pk"></div>
   </div>
 </section>
+<style>
+/* ---- Latency + Packet Loss (team games, Claude version only: hidden when claude is undefined, e.g. the GitHub build) ---- */
+html.no-team [data-v=ly],html.no-team [data-v=px],html.no-team #v-ly,html.no-team #v-px{display:none!important}
+.tgw{max-width:820px;margin:0 auto}
+.tcard{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:14px}
+.tcard h3{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tcard h3 small{font:500 13px Rubik,sans-serif;color:var(--mute)}
+.tsub{color:var(--mute);font-size:14px;margin:0 0 10px}
+.tempty{color:var(--mute);font-size:15px;padding:6px 0}
+/* Latency scale */
+.lyl{display:flex;justify-content:space-between;gap:12px;font:700 14px 'Chakra Petch',sans-serif;margin-bottom:6px}
+.lyl span:last-child{text-align:right}
+.lyb{position:relative;height:46px;border-radius:10px;background:linear-gradient(90deg,#1b3d5c,#16283d 50%,#4a2433);border:1px solid #2e5072;overflow:hidden}
+.lyz{position:absolute;top:0;bottom:0;transform:translateX(-50%)}
+.lyz.z1{background:#4fe3f022}.lyz.z2{background:#4fe3f040}.lyz.z3{background:#4fe3f070}.lyz.z4{background:#3cff8fb0}
+.lyt{position:absolute;top:0;bottom:0;width:2px;background:var(--gr);transform:translateX(-1px);box-shadow:0 0 8px var(--gr)}
+.lyp{position:absolute;top:50%;transform:translate(-50%,-50%);min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#071420;border:2px solid var(--yl);color:var(--yl);font:700 11px Rubik,sans-serif;display:grid;place-items:center;white-space:nowrap;z-index:2}
+.lyp.me{border-color:var(--cy);color:var(--cy)}
+.lyn{position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:3px;background:var(--yl);transform:translateX(-2px);box-shadow:0 0 10px var(--yl);z-index:3;pointer-events:none}
+.lyclue{font:700 clamp(20px,3vw,26px) 'Chakra Petch',sans-serif;margin:12px 0 4px;overflow-wrap:anywhere}
+.lyclue small{display:block;font:500 13px Rubik,sans-serif;color:var(--mute);margin-bottom:2px}
+.lyf{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.lyf input[type=text]{flex:1 1 220px;min-height:46px;background:#06111c;border:1.5px solid #2e5072;border-radius:10px;color:var(--ink);font:600 17px Rubik,sans-serif;padding:0 12px;outline:none}
+.lyf input[type=text]:focus{border-color:var(--cy)}
+.lyr{width:100%;margin:14px 0 4px;accent-color:var(--yl);height:28px}
+.lyres{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
+.lyres b{color:var(--ink)}.lyres .pt{color:var(--gr);font-weight:700}
+/* Packet Loss */
+.pxprev{background:#0b1a2a;border:1px solid #2e5072;border-radius:12px;padding:12px 14px;margin:6px 0 12px}
+.pxprev .q{font:700 clamp(19px,3vw,24px) 'Chakra Petch',sans-serif;overflow-wrap:anywhere}
+.pxsvg{display:block;width:100%;max-width:520px;aspect-ratio:4/3;border-radius:10px;background:#f4f8fb;margin:0 auto}
+.pxtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.pxc{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;box-shadow:0 0 0 1px #4a6f94}
+.pxc[aria-pressed=true]{border-color:var(--cy);box-shadow:0 0 0 2px #071420 inset}
+.pxs{min-width:40px;height:36px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.pxs i{display:block;border-radius:50%;background:var(--ink)}
+.pxs[aria-pressed=true]{border-color:var(--cy);background:#4fe3f014}
+.pxcv{display:block;width:100%;max-width:520px;aspect-ratio:4/3;border-radius:10px;background:#f4f8fb;touch-action:none;cursor:crosshair;margin:0 auto;box-shadow:0 0 0 1px #2e5072}
+.pxchain{display:grid;gap:10px;margin-top:6px}
+.pxstep{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.pxstep .n{font:700 13px 'Share Tech Mono',monospace;color:var(--mute);padding-top:4px}
+.pxstep .who{font-size:12px;color:var(--mute);margin-bottom:4px}
+.pxstep .txt{font:700 18px 'Chakra Petch',sans-serif;overflow-wrap:anywhere}
+.pxstep .pxsvg{max-width:300px;margin:0}
+.pxch{border-top:1px dashed var(--line);padding-top:12px;margin-top:12px}
+.pxch:first-child{border-top:0;margin-top:0;padding-top:0}
+.pxch summary{cursor:pointer;font:700 16px 'Chakra Petch',sans-serif;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.pxch summary::-webkit-details-marker{display:none}
+.pxch summary small{font:500 13px Rubik,sans-serif;color:var(--mute)}
+.pxprog{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.pxprog span{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.pxprog span.full{border-color:#3cff8f66;color:var(--gr)}
+</style>
+<section class="view" id="v-ly" hidden>
+  <div class="tgw">
+    <h2 class="vh">Latency <span id="lyNo" style="color:var(--mute);font-size:.6em"></span></h2>
+    <p class="lede">Every shift you get a secret spot on a scale. Write a short clue that points at it, like <b>"fax machine"</b> for <b>Useless ↔ Essential</b>. Your teammates guess it on the next shift, and you guess theirs from the last shift. Closer guesses score more, and you get a bonus when teammates guess your clue well. Latency counts as done once you've sent today's clue and guessed every clue from the last shift.</p>
+    <div class="tcard" id="lyMine"></div>
+    <div class="tcard"><h3><span id="lyInH">Incoming signals</span> <small id="lyCount"></small></h3><div id="lyIn"></div></div>
+    <div class="msg" id="lyMsg" role="status"></div>
+    <div class="gb" id="gb-ly"></div>
+  </div>
+</section>
+<section class="view" id="v-px" hidden>
+  <div class="tgw">
+    <h2 class="vh">Packet Loss <span id="pxNo" style="color:var(--mute);font-size:.6em"></span></h2>
+    <p class="lede">Telephone with drawings. Four chains start each day from a prompt. You can join a chain more than once, just never two steps in a row. When it's your turn you only see the step before yours: <b>draw</b> the phrase you're given, or <b>guess</b> what the drawing shows. A chain is revealed to everyone once it has 6 steps, and you'll see how far the message drifted. The last shift's chains are always viewable.</p>
+    <div class="tcard" id="pxTask"></div>
+    <div class="tcard"><h3>Today's chains <small id="pxTodayN"></small></h3><div id="pxToday"></div></div>
+    <div class="tcard" id="pxYCard"><h3>Last shift's chains</h3><div id="pxY"></div></div>
+    <div class="msg" id="pxMsg" role="status"></div>
+    <div class="gb" id="gb-px"></div>
+  </div>
+</section>
 <section class="view" id="v-bonus" hidden>
   <div class="bw">
     <h2 class="vh"><span class="ok" id="ok-lb"></span> Load Balancer <span style="color:var(--mute);font-size:.6em">bonus</span></h2>
@@ -870,7 +944,7 @@ async function pushScores(){
 const LEVELS=[["Intern",0,"A label bin and your first shift"],["Help Desk",225,"+5 Ransomware labels"],["Junior SysAdmin",520,"Fancy words label pack"],["SysAdmin",900,"A third daily Ransomware swap"],["Network Engineer",1395,"+5 more Ransomware labels"],["SRE",2040,"Drama words label pack"],["Senior SRE",2875,"A fourth daily Ransomware swap"],["Staff Engineer",3960,"1 blank Ransomware label a day"],["Principal Engineer",5370,"+5 more Ransomware labels"],["Data Center Architect",7205,"Gold-plated labels"],["Root",9590,"2 blank labels a day and the root glow"]];
 const perks=lv=>({extra:(lv>=1?5:0)+(lv>=4?5:0)+(lv>=8?5:0),jargon:lv>=2,incident:lv>=5,swaps:2+(lv>=3?1:0)+(lv>=6?1:0),wild:lv>=10?2:lv>=7?1:0,gold:lv>=9});
 const levelOf=xp=>{let l=0;LEVELS.forEach((L,i)=>{if(xp>=L[1])l=i});return l};
-const xpOf=(g,o)=>!o?0:g==="pr"?(o.ok?Math.min(35,15+5*(RMAX-o.g)):5+4*o.n):g==="ps"?(o.ok?Math.min(35,15+4*(SMAX-o.g)):5+4*o.n):g==="pl"?(o.ok?10+5*(6-o.g):5):g==="cs"?(o.ok?15+5*(3-Math.min(3,o.m)):5):g==="oh"?Math.min(30,5+Math.floor((o.s||0)/150)):g==="tc"?Math.min(30,5+Math.floor((o.s||0)/40)):g==="pw"?(o.pts!=null?Math.min(30,Math.max(3,Math.round(o.pts/16))):(o.ok?15:2*o.n)):g==="lb"?(o.ok?(o.bal?30:25):5):g==="pg"?Math.min(30,2*o.n):g==="bh"?(o.ok?Math.min(30,Math.max(10,Math.round((o.pts||0)/33))):Math.max(3,Math.round((o.c||0)/12))):g==="tr"?(o.ok?Math.max(10,Math.min(30,30-5*(o.hops-o.par))):5):g==="cl"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/30)-4*(o.a||0)):5):g==="xw"?[10,40,60,100][clTier(o)]:g==="pn"?(o.ok?Math.max(o.h?5:10,30-Math.floor((o.t||0)/20)-6*(o.h||0)):0):g==="pk"?(o.ok?Math.max(10,Math.min(30,30-Math.floor((o.t||0)/20)-Math.floor(Math.max(0,(o.mv||0)-(o.par||0))/5))):0):g==="rs"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/20)):0):0;
+const xpOf=(g,o)=>!o?0:g==="pr"?(o.ok?Math.min(35,15+5*(RMAX-o.g)):5+4*o.n):g==="ps"?(o.ok?Math.min(35,15+4*(SMAX-o.g)):5+4*o.n):g==="pl"?(o.ok?10+5*(6-o.g):5):g==="cs"?(o.ok?15+5*(3-Math.min(3,o.m)):5):g==="oh"?Math.min(30,5+Math.floor((o.s||0)/150)):g==="tc"?Math.min(30,5+Math.floor((o.s||0)/40)):g==="pw"?(o.pts!=null?Math.min(30,Math.max(3,Math.round(o.pts/16))):(o.ok?15:2*o.n)):g==="lb"?(o.ok?(o.bal?30:25):5):g==="pg"?Math.min(30,2*o.n):g==="bh"?(o.ok?Math.min(30,Math.max(10,Math.round((o.pts||0)/33))):Math.max(3,Math.round((o.c||0)/12))):g==="tr"?(o.ok?Math.max(10,Math.min(30,30-5*(o.hops-o.par))):5):g==="cl"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/30)-4*(o.a||0)):5):g==="xw"?[10,40,60,100][clTier(o)]:g==="pn"?(o.ok?Math.max(o.h?5:10,30-Math.floor((o.t||0)/20)-6*(o.h||0)):0):g==="pk"?(o.ok?Math.max(10,Math.min(30,30-Math.floor((o.t||0)/20)-Math.floor(Math.max(0,(o.mv||0)-(o.par||0))/5))):0):g==="rs"?(o.ok?Math.max(10,30-Math.floor((o.t||0)/20)):0):g==="ly"?lyXp(o):g==="px"?Math.min(30,10*(o.n||0)):0;
 const notesOn=k=>Object.entries(notes).filter(([u,n])=>n?.d?.[k]?.w?.length).map(([u,n])=>({u,w:n.d[k].w}));
 /* each day's notes are voted on the next day the game is played: the vote round is the latest day before today that has notes */
 const voteRound=()=>{let r=null;for(const n of Object.values(notes))for(const k of Object.keys(n?.d||{}))if(k<today&&n.d[k]?.w?.length&&(!r||k>r))r=k;return r};
@@ -888,7 +962,7 @@ function sdOf(u){const d={...(scores[u]?.d||{})};if(u===me)d[today]={...(d[today
    from the old thresholds onto the new ones (xpConv), so every player keeps the same level and progress bar. */
 /* Dec 21: Changelog, Latency and Packet Loss joined the shift (Latency and Packet Loss only where the claude runtime exists),
    and the full-shift bonus went from +20 to +60. */
-const SHIFT_TEAM=false,FULL_BONUS=k=>k<"2026-12-21"?20:60;
+const SHIFT_TEAM=true,FULL_BONUS=k=>k<"2026-12-21"?20:60;
 const NEW_TODAY=k=>today==="2026-12-21"&&["cl","ly","px"].includes(k);
 const XP_CUT="2026-12-18",XP_OLDT=[0,150,360,660,1050,1560,2220,3000,3960,5100,6450];
 const xpConv=p=>{const T=LEVELS.map(l=>l[1]),n=XP_OLDT.length-1;if(p>=XP_OLDT[n])return T[n]+(p-XP_OLDT[n])*T[n]/XP_OLDT[n];let i=0;while(p>=XP_OLDT[i+1])i++;return T[i]+(p-XP_OLDT[i])/(XP_OLDT[i+1]-XP_OLDT[i])*(T[i+1]-T[i])};
@@ -898,7 +972,7 @@ function stats(u){let pre=0;
   const set=new Set(days),vr=voteRound();let xp=0,got=0,wins=0,unan=0,best=0,run=0,prev=null,nn=0,full=0,raidOK=0,psB=99,tcB=0,pwOK=0,lbBal=0,pgB=0,csP=0,ohB=0,xpT=0;
   for(const k of days){const s=sd[k]||{},hasN=!!nd[k]?.w?.length;let x=0;
     run=(prev&&prevShift(k)===prev)?run+1:1;prev=k;best=Math.max(best,run);x+=Math.min(5*(run-1),25);
-    for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw","pn","pk","rs"])x+=xpOf(g,s[g]);if(s.pw?.ok)pwOK++;if(s.lb?.bal)lbBal++;if(s.pg)pgB=Math.max(pgB,s.pg.n);if(s.tc)tcB=Math.max(tcB,s.tc.s||0);
+    for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw","pn","pk","rs","ly","px"])x+=xpOf(g,s[g]);if(s.pw?.ok)pwOK++;if(s.lb?.bal)lbBal++;if(s.pg)pgB=Math.max(pgB,s.pg.n);if(s.tc)tcB=Math.max(tcB,s.tc.s||0);
     if(s.pr?.ok)raidOK++;if(s.ps?.ok)psB=Math.min(psB,s.ps.g);if(s.cs?.ok&&!s.cs.m)csP++;if(s.oh)ohB=Math.max(ohB,s.oh.s||0);
     if(hasN){nn++;x+=10;if(closedR(k,vr)){const c=tally(k),v=c[u]||0,max=Math.max(0,...Object.values(c));got+=v;x+=15*v;if(goldOf(c,u)){wins++;x+=50}
       const voters=Object.entries(votes).filter(([w,y])=>w!==u&&y?.d?.[k]).length;if(v>=2&&v===voters)unan++}}
@@ -911,7 +985,7 @@ const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Full shift",
 let my=stats(me),P=perks(0);
 
 /* ---------- nav ---------- */
-const HN={pr:"raid-array",cs:"cable-sort",oh:"overheat",tc:"tab-complete",pw:"password-policy",debug:"ransomware",bh:"bug-hunt",tr:"traceroute",cl:"changelog",pk:"packet-path",board:"board",career:"career"},HV=Object.fromEntries(Object.entries(HN).map(([k,v])=>[v,k]));
+const HN={pr:"raid-array",cs:"cable-sort",oh:"overheat",tc:"tab-complete",pw:"password-policy",debug:"ransomware",bh:"bug-hunt",tr:"traceroute",cl:"changelog",pk:"packet-path",ly:"latency",px:"packet-loss",board:"board",career:"career"},HV=Object.fromEntries(Object.entries(HN).map(([k,v])=>[v,k]));
 let navPushed=false;
 function setHash(v){const h=HN[v]||"",cur=location.hash.slice(1);if(h===cur)return;try{if(!h){if(navPushed){navPushed=false;history.back()}else history.replaceState(null,"",location.pathname+location.search);return}if(cur&&navPushed){location.replace("#"+h);return}location.hash=h;navPushed=true}catch(e){}}
 addEventListener("hashchange",()=>{const v=HV[location.hash.slice(1)]||"shift";if(!location.hash)navPushed=false;if(v!==view)show(v,true)});
@@ -1302,7 +1376,7 @@ const CL_DATA=[{"g":["##see#dogma","local#array","irestmycase","mantra#hit#","ol
 const CL_PICK={"2026-12-17":0,"2026-12-19":6};
 /* ---------- New games in testing (Claude version only): Bug Hunt, Traceroute, Changelog ---------- */
 const fmtS=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
-const NG_NAME={bh:"Bug Hunt",tr:"Traceroute",cl:"Changelog",xw:"Changelog",pk:"Packet Path"};
+const NG_NAME={bh:"Bug Hunt",tr:"Traceroute",cl:"Changelog",xw:"Changelog",pk:"Packet Path",ly:"Latency",px:"Packet Loss"};
 const elapsed=st=>st&&st.start?Math.max(0,Math.round(((st.end||Date.now())-st.start)/1000)):0;
 setInterval(()=>{if(view==="bh"&&T.bh&&T.bh.start&&!T.bh.done)$("#bhT").textContent=fmtS(elapsed(T.bh));if(view==="tr"&&T.tr&&T.tr.start&&!T.tr.done)$("#trT").textContent=fmtS(elapsed(T.tr));if(view==="cl"&&T.cl&&T.cl.v===2&&T.cl.start&&!T.cl.done)$("#clT").textContent=fmtS(elapsed(T.cl));for(const g of["pk"])if(view===g&&T[g]&&T[g].start&&!T[g].done)$("#"+g+"T").textContent=fmtS(elapsed(T[g]))},500);
 
@@ -1469,8 +1543,8 @@ $("#clRv").addEventListener("click",()=>{const st=clS(),P=clPuz(today);if(st.don
   st.f[clCur]=P.g[clCur];if(!st.rv.includes(clCur))st.rv.push(clCur);st.bad=st.bad.filter(i=>i!==clCur);st.a++;st.hn++;saveT();clCheckDone()});
 $("#clRvW").addEventListener("click",()=>{const st=clS(),P=clPuz(today);if(st.done||clCur<0)return;const w=clWordOf(P,clCur,clDir);if(!w)return;const fix=w.cells.filter(i=>st.f[i]!==P.g[i]);if(!fix.length)return clMsg("That word is already right.");if(!st.start)st.start=Date.now();st.hn=(st.hn||0)+1;st.a++;for(const i of fix){st.f[i]=P.g[i];if(!st.rv.includes(i))st.rv.push(i)}st.bad=st.bad.filter(i=>!w.cells.includes(i));saveT();clCheckDone()});
 
-function ngRender(){bhRender();trRender();clRender();pkRender();for(const[k,r]of[["bh","bh"],["tr","tr"],["cl","xw"],["pk","pk"]])$("#ok-"+k).classList.toggle("on",!!T.res[r])}
-function ngStatus(){const r=T.res;return{
+function ngRender(){try{lyRender();pxRender()}catch(e){console.error(e)}bhRender();trRender();clRender();pkRender();for(const[k,r]of[["bh","bh"],["tr","tr"],["cl","xw"],["pk","pk"]])$("#ok-"+k).classList.toggle("on",!!T.res[r])}
+function ngStatus(){const r=T.res;return{ly:r.ly?`${r.ly.sent?"Clue sent":"No clue yet"} · ${r.ly.n}/${r.ly.of??r.ly.n} guessed`:"",px:r.px?`${pxCount()} step${pxCount()===1?"":"s"} today`:"",
   bh:r.bh?(r.bh.ok?`Shipped · ${fmtS(r.bh.t)} · ${r.bh.pts} pts`:`Build failed · ${r.bh.c}% cleared`):T.bh?.start?"In progress":"",
   tr:r.tr?(r.tr.ok?`${r.tr.hops} hops (best ${r.tr.par})`:"Timed out"):T.tr?.hops?.length?`In progress · ${T.tr.hops.length} hops`:"",
   cl:r.xw?CL_TIER[clTier(r.xw)]:T.cl?.v===2&&T.cl.start?`In progress · ${T.cl.f.filter(Boolean).length} letters in`:"",
@@ -1527,6 +1601,140 @@ $("#pkg").addEventListener("keydown",e=>{const b=e.target.closest("[data-pk]");i
 {let lpT=null;$("#pkg").addEventListener("touchstart",e=>{const c=e.target.closest("[data-pk]");if(!c)return;lpT=setTimeout(()=>{lpT=null;pkLp=Date.now();pkAct(+c.dataset.pk,true);if(navigator.vibrate)navigator.vibrate(20)},420)},{passive:true});
   for(const ev of["touchend","touchmove","touchcancel"])$("#pkg").addEventListener(ev,()=>{if(lpT){clearTimeout(lpT);lpT=null}},{passive:true})}
 
+/* ---------- Team games in testing (Claude version only): Latency, Packet Loss ----------
+   Shared data lives in the "plays" collection: plays/<playerId> = {d:{<day>:{ly:{c,t,g:{<uid>:{v,t}}}, px:{a:[{ch,s,v,t}], cl:{ch,s,t}}}}}
+   Everyone reads every doc; each player writes only their own. */
+let plays={},freshP=false,playBusy=false;
+const dayShift=(k,n)=>{const [y,m,d]=k.split("-").map(Number);return dk(new Date(y,m-1,d+n,12))};
+const pday=(u,k=today)=>plays[u]?.d?.[k]||{};
+const ini=u=>u===me?"You":((names[u]||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase()||"?");
+async function playSave(mut){
+  if(db&&!freshP){return false}
+  if(playBusy)return false;playBusy=true;
+  const all=JSON.parse(JSON.stringify(plays[me]?.d||{})),day=all[today]||(all[today]={});mut(day);
+  const keep=[today,prevShift(today)];for(const k of Object.keys(all))if(!keep.includes(k))delete all[k];
+  plays[me]={d:all};let ok=true;
+  if(db){try{await db.doc("plays/"+me).set({d:all})}catch(e){ok=false;setStatus("Couldn't save. Ask whoever shared Uptime to give you permission to play, not just view.")}}
+  playBusy=false;lyRender();pxRender();ngHub();return ok}
+function teamMsg(id,t){const e=$(id);if(!e)return;e.textContent=t;clearTimeout(e._t);e._t=setTimeout(()=>e.textContent="",3200)}
+const notReady=()=>db&&!freshP;
+
+/* ===== Latency (Wavelength-style). Write today's clue; guess the previous shift day's clues.
+   Done for the shift = today's clue sent AND every clue from the previous shift day guessed. ===== */
+const LY_SCALES=[["Useless","Essential"],["Cold","Hot"],["Overrated","Underrated"],["Low priority","Drop everything"],["Quick fix","Total rewrite"],["Quiet","Deafening"],["Cheap","Expensive"],["Legacy","Cutting-edge"],["Boring","Thrilling"],["Harmless","Catastrophic"],["Rare","Everywhere"],["Slow","Fast"],["Fragile","Indestructible"],["Forgettable","Unforgettable"],["Junk food","Health food"],["Tiny","Enormous"],["Ugly","Beautiful"],["Normal","Weird"],["Bad idea","Good idea"],["Obscure","Famous"],["Calm","Chaotic"],["Smells bad","Smells good"],["Old-fashioned","Futuristic"],["Easy to learn","Hard to master"],["Overpaid","Underpaid"],["Dumb","Genius"],["Introvert","Extrovert"],["Sad song","Happy song"],["Mild","Spicy"],["Risky","Safe"],["Hated","Loved"],["Casual","Formal"],["Temporary fix","Permanent fix"],["Nobody uses it","Everybody uses it"],["Scary","Cute"],["Simple","Complicated"],["Waste of time","Worth every minute"],["Messy","Tidy"],["Villain","Hero"],["Unhealthy","Healthy"]];
+const lySecret=(u,k=today)=>{const r=rng("ly|"+k+"|"+u);return{s:LY_SCALES[Math.floor(r()*LY_SCALES.length)],t:5+Math.floor(r()*91)}};
+const lyPts=(g,t)=>{const d=Math.abs(g-t);return d<=4?4:d<=9?3:d<=15?2:d<=22?1:0};
+const lyClueOn=(u,k)=>pday(u,k).ly?.c||"";
+const lyPrev=()=>prevShift(today);
+/* my guess (made today) on u's clue from the previous shift day */
+const lyGuessOf=(w,u)=>pday(w).ly?.g?.[u];
+const lyXp=o=>!o?0:Math.min(40,(o.sent?6:0)+2*(o.pts||0)+Math.min(10,o.rx||0));
+const lyTodo=()=>{const p=lyPrev();return Object.keys(plays).filter(u=>u!==me&&lyClueOn(u,p))};
+let lySlide={};
+function lyBar(sec,opts={}){const {s,t}=sec;let z="";
+  if(opts.show){for(const[w,c]of[[45,"z1"],[31,"z2"],[19,"z3"],[9,"z4"]])z+=`<div class="lyz ${c}" style="left:${t}%;width:${w}%"></div>`;z+=`<div class="lyt" style="left:${t}%"></div>`}
+  for(const p of opts.pins||[])z+=`<div class="lyp ${p.me?"me":""}" style="left:${Math.max(3,Math.min(97,p.v))}%" title="${esc(p.title||"")}">${esc(p.lab)}</div>`;
+  if(opts.needle!=null)z+=`<div class="lyn" style="left:${opts.needle}%"></div>`;
+  return`<div class="lyl"><span>${esc(s[0])}</span><span>${esc(s[1])}</span></div><div class="lyb">${z}</div>`}
+function lyResult(){const mine=pday(me).ly||{},sent=!!mine.c,p=lyPrev(),todo=lyTodo();let pts=0,n=0,rx=0;
+  for(const u of todo){const g=mine.g?.[u];if(g){n++;pts+=lyPts(g.v,lySecret(u,p).t)}}
+  if(lyClueOn(me,p))for(const w of Object.keys(plays)){if(w===me)continue;const g=pday(w).ly?.g?.[me];if(g)rx+=lyPts(g.v,lySecret(me,p).t)}
+  return{sent,n,of:todo.length,all:n>=todo.length,pts,rx}}
+function lySync(){const r=lyResult();if(!r.sent&&!r.n&&!r.rx)return;const cur=T.res.ly;if(cur&&["sent","n","of","all","pts","rx"].every(k=>cur[k]===r[k]))return;
+  if(!cur)return record("ly",r);T.res.ly=r;saveT();pushScores();renderXP?.();renderHub?.()}
+function lyRender(){if(!$("#lyMine"))return;const sec=lySecret(me),mine=pday(me).ly||{},p=lyPrev(),pName=wkName(p);$("#lyNo").textContent="#"+numFor(today);
+  /* last shift's clue results (guesses arrive today) */
+  let last="";const lc=lyClueOn(me,p);
+  if(lc){const ps=lySecret(me,p),pins=[];let tot=0;for(const w of Object.keys(plays)){if(w===me)continue;const g=pday(w).ly?.g?.[me];if(g){const pt=lyPts(g.v,ps.t);tot+=pt;pins.push({v:g.v,lab:ini(w),title:`${nm(w)}: ${pt} pts`})}}
+    last=`<div class="pxch"><div class="lyclue"><small>Your clue from ${esc(pName)}</small>"${esc(lc)}"</div>${lyBar(ps,{show:true,pins})}<div class="lyres">${pins.length?`<span><b>${pins.length}</b> teammate${pins.length===1?"":"s"} guessed it today</span><span class="pt">+${Math.min(10,tot)} bonus XP</span>`:"<span>No guesses yet today.</span>"}</div></div>`}
+  if(!mine.c){if(!$("#lyForm"))$("#lyMine").innerHTML=`<h3>Today's signal <small>only you can see the target · teammates guess it next shift</small></h3>${lyBar(sec,{show:true})}<form class="lyf" id="lyForm" autocomplete="off"><input type="text" id="lyClueIn" maxlength="40" placeholder="Write a clue that points at the green line" aria-label="Your clue" data-1p-ignore="true" data-lpignore="true"><button class="btn go" id="lySend">Send signal</button></form><p class="tip">One short clue, up to 40 characters. Don't use the scale's own words.</p><div id="lyLast">${last}</div>`;else{const l=$("#lyLast");if(l)l.innerHTML=last}}
+  else $("#lyMine").innerHTML=`<h3>Today's signal <small>sent · teammates guess it next shift</small></h3><div class="lyclue"><small>Your clue</small>"${esc(mine.c)}"</div>${lyBar(sec,{show:true})}${last}`;
+  const todo=lyTodo().sort((a,b)=>(!!lyGuessOf(me,a))-(!!lyGuessOf(me,b))||(pday(a,p).ly.t||0)-(pday(b,p).ly.t||0));
+  const open=todo.filter(u=>!lyGuessOf(me,u)).length;
+  $("#lyInH").textContent=`Signals from ${pName}`;
+  $("#lyCount").textContent=todo.length?(open?`${open} left to guess`:"all guessed"):"";
+  $("#lyIn").innerHTML=todo.length?todo.map(u=>{const s2=lySecret(u,p),g=lyGuessOf(me,u),c=esc(lyClueOn(u,p));
+    if(!g){const v=lySlide[u]??50;return`<div class="pxch" data-lyu="${esc(u)}"><div class="lyclue"><small>From ${esc(nm(u))}</small>"${c}"</div>${lyBar(s2,{needle:v})}<input type="range" class="lyr" min="0" max="100" value="${v}" data-lyr="${esc(u)}" aria-label="Your guess for ${esc(nm(u))}'s clue"><div class="lyf"><button class="btn go" data-lyg="${esc(u)}">Lock in guess</button></div></div>`}
+    const pt=lyPts(g.v,s2.t),pins=[{v:g.v,lab:"You",me:true}];for(const w of Object.keys(plays)){if(w===me||w===u)continue;const og=pday(w).ly?.g?.[u];if(og)pins.push({v:og.v,lab:ini(w),title:nm(w)})}
+    return`<div class="pxch"><div class="lyclue"><small>From ${esc(nm(u))}</small>"${c}"</div>${lyBar(s2,{show:true,pins})}<div class="lyres"><span>You guessed <b>${g.v}</b>, the target was <b>${s2.t}</b></span>${pt?`<span class="pt">+${pt} pt${pt>1?"s":""}</span>`:`<span style="color:var(--acc);font-weight:700">Missed</span>`}</div></div>`}).join(""):`<p class="tempty">Nobody else sent a signal on ${esc(pName)}, so there's nothing to guess today.</p>`;
+  lySync()}
+document.addEventListener("submit",async e=>{if(e.target.id!=="lyForm")return;e.preventDefault();const v=$("#lyClueIn").value.trim().replace(/\s+/g," ");
+  if(!v)return teamMsg("#lyMsg","Write a clue first.");if(notReady())return teamMsg("#lyMsg","Still connecting to the team. Try again in a moment.");
+  const sec=lySecret(me),low=v.toLowerCase();if(sec.s.some(w=>low.includes(w.toLowerCase())))return teamMsg("#lyMsg","Your clue can't use the scale's own words.");
+  $("#lySend").disabled=true;await playSave(d=>{d.ly={...(d.ly||{}),c:v.slice(0,40),t:Date.now()}})});
+document.addEventListener("input",e=>{const r=e.target.closest("[data-lyr]");if(!r)return;const u=r.dataset.lyr;lySlide[u]=+r.value;const card=r.closest("[data-lyu]"),n=card&&card.querySelector(".lyn");if(n)n.style.left=r.value+"%"});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-lyg]");if(!b)return;const u=b.dataset.lyg;if(notReady())return teamMsg("#lyMsg","Still connecting to the team. Try again in a moment.");
+  if(lyGuessOf(me,u))return;const v=lySlide[u]??50;b.disabled=true;await playSave(d=>{const ly=d.ly||(d.ly={});ly.g={...(ly.g||{}),[u]:{v,t:Date.now()}}})});
+
+/* ===== Packet Loss (telephone pictionary) ===== */
+const PX_SEEDS=["A dog riding a skateboard", "Snowman melting on a beach", "Pirate ship in a bathtub", "Giraffe wearing a scarf", "Grandma on a motorcycle", "Volcano erupting popcorn", "Cat stuck in a tree", "Alien ordering a pizza", "Octopus playing the drums", "Penguin on vacation", "Haunted house party", "Dinosaur at the dentist", "Bear stealing a picnic basket", "Wizard losing his hat", "Fish riding a bicycle", "Robot walking a dog", "Elephant hiding behind a tree", "Birthday cake on fire", "Superhero doing laundry", "Ghost brushing its teeth", "Cowboy riding a chicken", "Shark at a car wash", "Mermaid at the gym", "Knight fighting a giant spider", "Squirrel lifting weights", "Hot air balloon full of cats", "Igloo with a chimney", "Camping in the rain", "Frog prince with a crown", "Monkey eating spaghetti", "Lighthouse in a storm", "Kid flying a giant kite", "Ice cream truck chased by kids", "Owl reading a newspaper", "Turtle winning a race", "Unicorn stuck in traffic", "Treasure map with an X", "Rabbit pulling a magician out of a hat", "Moon wearing sunglasses", "Snail with a jetpack", "Chef chasing a runaway chicken", "Cactus giving a hug", "Vampire at the beach", "Wave knocking over a sandcastle", "Mummy unwrapping a present", "Couch potato with a remote", "Dragon toasting marshmallows", "Sloth running a marathon", "Raining cats and dogs", "Teddy bear tea party", "Pig in a mud bath", "Spaceship landing on a farm", "Clown in a tiny car", "Bigfoot taking a selfie", "Lion at the barber", "Panda on a swing", "Rainbow ending in a pot of gold", "Bird's nest in someone's hair", "Ants carrying a sandwich", "Wedding cake falling over"];
+const PX_CH=4,PX_MAX=6,PX_CLAIM=10*60*1000;
+const pxSeeds=k=>{const id="pxs"+k;return memo[id]||(memo[id]=pick(rng("px|"+k),PX_SEEDS,PX_CH))};
+const PX_COL=["#0b1828","#d6203a","#1f6fd1","#16794a","#e08a00","#7a4bd1","#f4f8fb","#f2c500","#8a94a0"],PX_W=[3,7,14],PX_PAL=[[0,"Black"],[1,"Red"],[2,"Blue"],[3,"Green"],[4,"Orange"],[7,"Yellow"],[5,"Purple"],[8,"Gray"]];
+function pxChains(k=today){const C=Array.from({length:PX_CH},(_,i)=>({seed:pxSeeds(k)[i],steps:[]}));
+  for(const u of Object.keys(plays)){for(const a of pday(u,k).px?.a||[]){if(!(a.ch>=0&&a.ch<PX_CH&&a.s>=1&&a.s<=PX_MAX))continue;const cur=C[a.ch].steps[a.s];if(!cur||a.t<cur.t)C[a.ch].steps[a.s]={...a,u}}}
+  for(const c of C){let n=0;while(c.steps[n+1])n++;c.len=n;c.users=new Set(c.steps.filter(Boolean).map(x=>x.u))}
+  return C}
+function pxClaimsBy(k=today){const out=[];for(const u of Object.keys(plays)){const c=pday(u,k).px?.cl;if(c&&Date.now()-c.t<PX_CLAIM)out.push({...c,u})}return out}
+function pxNext(){const C=pxChains(),cl=pxClaimsBy(),mine=cl.find(c=>c.u===me);
+  const canPlay=(c)=>c.len<PX_MAX&&!(c.len&&c.steps[c.len].u===me);
+  if(mine){const ch=C[mine.ch];if(ch&&ch.len===mine.s-1&&canPlay(ch))return{ch:mine.ch,s:mine.s,claimed:true}}
+  const order=C.map((c,i)=>({c,i})).filter(({c,i})=>canPlay(c)&&!cl.some(x=>x.u!==me&&x.ch===i&&x.s===c.len+1)).sort((a,b)=>a.c.users.has(me)-b.c.users.has(me)||a.c.len-b.c.len||a.i-b.i);
+  return order.length?{ch:order[0].i,s:order[0].c.len+1,claimed:false}:null}
+const pxCount=()=>(pday(me).px?.a||[]).length;
+const num=x=>{const n=Math.round(Number(x));return Number.isFinite(n)?n:0};
+function pxSvg(v,cls="pxsvg"){let d=[];try{d=JSON.parse(v)}catch(e){}if(!Array.isArray(d))d=[];
+  const paths=d.slice(0,400).map(st=>{const p=Array.isArray(st.p)?st.p:[];if(p.length<2)return"";const c=PX_COL[num(st.c)]||PX_COL[0],w=Math.max(1,Math.min(30,num(st.w)));
+    let s=`M${num(p[0])} ${num(p[1])}`;for(let i=2;i+1<p.length;i+=2)s+=`L${num(p[i])} ${num(p[i+1])}`;if(p.length===2)s+=`L${num(p[0])+.1} ${num(p[1])}`;
+    return`<path d="${s}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}).join("");
+  return`<svg class="${cls}" viewBox="0 0 480 360" role="img" aria-label="A teammate's drawing"><rect width="480" height="360" fill="#f4f8fb"/>${paths}</svg>`}
+function pxChainHTML(c,i,open){const rows=[`<div class="pxstep"><span class="n">0</span><div><div class="who">Prompt</div><div class="txt">${esc(c.seed)}</div></div></div>`];
+  for(let s=1;s<=c.len;s++){const x=c.steps[s];rows.push(`<div class="pxstep"><span class="n">${s}</span><div><div class="who">${esc(nm(x.u))} ${s%2?"drew":"guessed"}</div>${s%2?pxSvg(x.v):`<div class="txt">"${esc(x.v)}"</div>`}</div></div>`)}
+  const last=c.len?c.steps[c.len]:null;
+  return`<details class="pxch" ${open?"open":""}><summary><span>Chain ${i+1}: "${esc(c.seed)}"</span><small>${c.len} step${c.len===1?"":"s"}${last&&c.len%2===0?` · ended as "${esc(last.v)}"`:""}</small></summary><div class="pxchain">${rows.join("")}</div></details>`}
+let pxDraw=null,pxTool={c:0,w:1},pxOpenTask=null;
+function pxRender(){if(!$("#pxTask"))return;$("#pxNo").textContent="#"+numFor(today);
+  const C=pxChains(),n=pxCount(),nx=pxNext();
+  /* task card */
+  if(pxDraw&&pxOpenTask&&nx&&nx.ch===pxOpenTask.ch&&nx.s===pxOpenTask.s){/* keep the canvas the player is drawing on */}
+  else if(!nx){pxDraw=null;pxOpenTask=null;$("#pxTask").innerHTML=`<h3>Your turn</h3><p class="tempty">${n?`You've done ${n} step${n===1?"":"s"} today. `:""}Nothing for you right now. Every open chain is either waiting on someone else's turn or its last step was yours. Check back later.</p>`}
+  else if(!pxOpenTask||pxOpenTask.ch!==nx.ch||pxOpenTask.s!==nx.s){pxDraw=null;pxOpenTask=null;
+    $("#pxTask").innerHTML=`<h3>Your turn <small>${n?`${n} step${n===1?"":"s"} done today`:"Up to 3 steps count for XP"}</small></h3><p class="tsub">Chain ${nx.ch+1} needs step ${nx.s} of ${PX_MAX}: you'll <b>${nx.s%2?"draw":"guess"}</b>. You'll only see the step before yours.</p><button class="btn go" id="pxStart">Take my turn</button>`}
+  /* chains */
+  const done=C.filter(c=>c.len>=PX_MAX).length;$("#pxTodayN").textContent=`${done} of ${PX_CH} finished`;
+  $("#pxToday").innerHTML=`<div class="pxprog">${C.map((c,i)=>`<span class="${c.len>=PX_MAX?"full":""}">Chain ${i+1}: ${c.len}/${PX_MAX}</span>`).join("")}</div>`+
+    (C.some(c=>c.len>=PX_MAX)?C.map((c,i)=>c.len>=PX_MAX?pxChainHTML(c,i,false):"").join(""):`<p class="tempty" style="margin-top:8px">Chains are revealed here once they reach ${PX_MAX} steps.</p>`);
+  const Y=pxChains(prevShift(today));const anyY=Y.some(c=>c.len>0);$("#pxYCard").hidden=!anyY;$("#pxY").innerHTML=anyY?Y.map((c,i)=>c.len?pxChainHTML(c,i,false):"").join(""):"";
+  pxSync()}
+function pxSync(){const n=Math.min(3,pxCount());if(!n)return;const cur=T.res.px;if(cur&&cur.n===n)return;if(!cur)return record("px",{n});T.res.px={n};saveT();pushScores();renderXP?.()}
+function pxOpen(nx){const C=pxChains(),c=C[nx.ch],prev=nx.s===1?{v:c.seed,kind:"t"}:{v:c.steps[nx.s-1].v,kind:nx.s-1===0?"t":(nx.s-1)%2?"d":"t"};pxOpenTask={ch:nx.ch,s:nx.s};
+  const prevHTML=prev.kind==="d"?pxSvg(prev.v):`<div class="q">"${esc(prev.v)}"</div>`;
+  if(nx.s%2){pxDraw={strokes:[],cur:null};
+    $("#pxTask").innerHTML=`<h3>Draw this <small>chain ${nx.ch+1}, step ${nx.s}</small></h3><div class="pxprev">${prevHTML}</div><div class="pxtools" role="toolbar" aria-label="Drawing tools">${PX_PAL.map(([i,n])=>`<button type="button" class="pxc" style="background:${PX_COL[i]}" data-pxc="${i}" aria-label="${n}" title="${n}" aria-pressed="${pxTool.c===i}"></button>`).join("")}<button type="button" class="pxs" data-pxc="6" aria-label="Eraser" aria-pressed="${pxTool.c===6}">⌫</button><span style="width:8px"></span>${PX_W.map((w,i)=>`<button type="button" class="pxs" data-pxw="${i}" aria-label="Brush size ${i+1}" aria-pressed="${pxTool.w===i}"><i style="width:${4+i*5}px;height:${4+i*5}px"></i></button>`).join("")}<span style="flex:1"></span><button type="button" class="btn" id="pxUndo">Undo</button><button type="button" class="btn" id="pxClear">Clear</button></div><canvas class="pxcv" id="pxCv" width="960" height="720" aria-label="Drawing canvas"></canvas><div class="lyf"><button class="btn go" id="pxSendD">Send drawing</button></div><p class="tip">No letters or numbers in your drawing. That's cheating!</p>`;
+    pxCanvas()}
+  else{pxDraw=null;$("#pxTask").innerHTML=`<h3>What is this? <small>chain ${nx.ch+1}, step ${nx.s}</small></h3><div class="pxprev">${prevHTML}</div><form class="lyf" id="pxGForm" autocomplete="off"><input type="text" id="pxGIn" maxlength="60" placeholder="Describe the drawing in a short phrase" aria-label="Your guess" data-1p-ignore="true" data-lpignore="true"><button class="btn go">Send guess</button></form>`;setTimeout(()=>$("#pxGIn")?.focus(),50)}}
+function pxPaint(){const cv=$("#pxCv");if(!cv||!pxDraw)return;const x=cv.getContext("2d");x.setTransform(2,0,0,2,0,0);x.fillStyle="#f4f8fb";x.fillRect(0,0,480,360);x.lineCap="round";x.lineJoin="round";
+  for(const s of[...pxDraw.strokes,pxDraw.cur].filter(Boolean)){x.strokeStyle=PX_COL[s.c];x.lineWidth=s.w;x.beginPath();x.moveTo(s.p[0],s.p[1]);if(s.p.length===2)x.lineTo(s.p[0]+.1,s.p[1]);for(let i=2;i+1<s.p.length;i+=2)x.lineTo(s.p[i],s.p[i+1]);x.stroke()}}
+function pxCanvas(){const cv=$("#pxCv");pxPaint();const pos=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*480),Math.round((e.clientY-r.top)/r.height*360)]};
+  cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const [px,py]=pos(e);pxDraw.cur={c:pxTool.c,w:PX_W[pxTool.w],p:[px,py]};pxPaint()});
+  cv.addEventListener("pointermove",e=>{if(!pxDraw.cur)return;const [px,py]=pos(e),p=pxDraw.cur.p,lx=p[p.length-2],ly=p[p.length-1];if(Math.abs(px-lx)+Math.abs(py-ly)<3)return;p.push(px,py);pxPaint()});
+  const end=()=>{if(!pxDraw.cur)return;pxDraw.strokes.push(pxDraw.cur);pxDraw.cur=null;pxPaint()};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);cv.addEventListener("pointerleave",e=>{if(e.buttons===0)end()})}
+async function pxSubmit(v){const t=pxOpenTask;if(!t)return;if(notReady())return teamMsg("#pxMsg","Still connecting to the team. Try again in a moment.");
+  const C=pxChains(),c=C[t.ch];if(c.len!==t.s-1||(c.len&&c.steps[c.len].u===me)){pxOpenTask=null;pxDraw=null;teamMsg("#pxMsg","Someone beat you to that step. Here's your next one.");return pxRender()}
+  pxOpenTask=null;pxDraw=null;const ok=await playSave(d=>{const px=d.px||(d.px={});px.a=[...(px.a||[]),{ch:t.ch,s:t.s,v,t:Date.now()}];delete px.cl});
+  if(ok)teamMsg("#pxMsg",t.s>=PX_MAX?"Chain finished! Scroll down to see how it turned out.":"Sent. It's passed to the next teammate.")}
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#pxStart")){const nx=pxNext();if(!nx)return pxRender();if(notReady())return teamMsg("#pxMsg","Still connecting to the team. Try again in a moment.");
+    if(!nx.claimed){const ok=await playSave(d=>{const px=d.px||(d.px={});px.cl={ch:nx.ch,s:nx.s,t:Date.now()}});if(!ok)return}const again=pxNext();if(again)pxOpen(again);return}
+  const c=e.target.closest("[data-pxc]");if(c){pxTool.c=+c.dataset.pxc;for(const b of $$("[data-pxc]"))b.setAttribute("aria-pressed",String(b===c));return}
+  const w=e.target.closest("[data-pxw]");if(w){pxTool.w=+w.dataset.pxw;for(const b of $$("[data-pxw]"))b.setAttribute("aria-pressed",String(b===w));return}
+  if(e.target.closest("#pxUndo")){if(pxDraw){pxDraw.strokes.pop();pxPaint()}return}
+  if(e.target.closest("#pxClear")){if(pxDraw){pxDraw.strokes=[];pxPaint()}return}
+  if(e.target.closest("#pxSendD")){if(!pxDraw||!pxDraw.strokes.length)return teamMsg("#pxMsg","Draw something first.");
+    let pts=0;const strokes=pxDraw.strokes.map(s=>{pts+=s.p.length/2;return{c:s.c,w:s.w,p:s.p}});if(pts>6000)return teamMsg("#pxMsg","That drawing is too detailed to send. Try Undo on a few strokes.");
+    e.target.closest("#pxSendD").disabled=true;return pxSubmit(JSON.stringify(strokes))}});
+document.addEventListener("submit",e=>{if(e.target.id!=="pxGForm")return;e.preventDefault();const v=$("#pxGIn").value.trim().replace(/\s+/g," ");if(!v)return teamMsg("#pxMsg","Type a guess first.");pxSubmit(v.slice(0,60))});
+
 /* ---------- hub, board, career ---------- */
 function gameStatus(){const r=sdOf(me)[today]||{},n=!!notes[me]?.d?.[today]?.w?.length,pl=T.pl,cs=T.cs;
   return{pr:r.pr?`${r.pr.n}/3 drives · ${r.pr.g} guesses`:T.pr?.rows.length?`In progress · ${T.pr.rows.length}/${RMAX}`:"",ps:r.ps?`${r.ps.n}/3 packets · ${r.ps.g} guesses`:T.ps?.rows.length?`In progress · ${T.ps.rows.length}/${SMAX}`:"",
@@ -1545,12 +1753,12 @@ function renderHub(){const s=gameStatus();renderTeam();renderGameBoards();
   $("#bgames").innerHTML=B3.map(([k,n,d,st])=>`<button class="gc" data-bv="${k}" style="min-height:170px"><div class="top"><span class="k">bonus</span><span class="pill ${st?"d":""}">${st?"Done":"Optional"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${st?"d":""}">${esc(st||"Play →")}</span></button>`).join("");
   for(const k of["pr","cs","oh","tc","pw","bh","tr","pk","db"])$("#ok-"+k)?.classList.toggle("on",s.done[k])}
 /* today's board: main games (Password Policy included), the Debug tag and the full-shift bonus only */
-function shiftXp(u){const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length;let x=0;for(const g of["pl","pr","ps","cs","oh","tc","pw","bh","tr","cl","xw","pn","pk","rs"])x+=xpOf(g,r[g]);if(n)x+=10;if(n&&!mustVote(u,today)&&(r.pl||(r.pr&&(r.ps||noPS(today))))&&r.cs&&r.oh&&r.tc&&(r.pw||!isNew(today))&&(today<"2026-12-18"||(r.bh&&r.tr&&r.pk))&&(today<"2026-12-21"||(r.xw&&(!SHIFT_TEAM||(r.ly?.sent&&r.px?.n)))))x+=FULL_BONUS(today);return x}
+function shiftXp(u){const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length;let x=0;for(const g of["pl","pr","ps","cs","oh","tc","pw","bh","tr","cl","xw","pn","pk","rs","ly","px"])x+=xpOf(g,r[g]);if(n)x+=10;if(n&&!mustVote(u,today)&&(r.pl||(r.pr&&(r.ps||noPS(today))))&&r.cs&&r.oh&&r.tc&&(r.pw||!isNew(today))&&(today<"2026-12-18"||(r.bh&&r.tr&&r.pk))&&(today<"2026-12-21"||(r.xw&&(!SHIFT_TEAM||(r.ly?.sent&&r.px?.n)))))x+=FULL_BONUS(today);return x}
 const GRES={pr:o=>({t:`${o.n}/3 · ${o.g} guesses`,ok:!!o.ok,k:[o.n,-o.g]}),cs:o=>({t:o.ok?(o.m?`${o.m} wrong`:"Clean patch"):"Outage",ok:!!o.ok,k:[o.ok?1:0,-(o.m||0)]}),
   oh:o=>({t:`${(o.s||0).toLocaleString()} pts`,ok:true,k:[o.s||0]}),tc:o=>({t:`${(o.s||0).toLocaleString()} pts · ${o.w||0} words`,ok:true,k:[o.s||0]}),
   pw:o=>({t:`${o.n}/5 · ${o.pts??0} pts`,ok:o.n>0,k:[o.pts??0,o.n]}),
   bh:o=>({t:o.ok?`${o.pts} pts · ${fmtS(o.t)}`:`Failed · ${o.c}%`,ok:!!o.ok,k:[o.pts||0]}),tr:o=>({t:o.ok?`${o.hops} hops · ${fmtS(o.t)}`:"Timed out",ok:!!o.ok,k:[o.ok?1:0,-(o.hops||0),-(o.t||0)]}),xw:o=>({t:(clTier(o)===3?"★ ":"")+CL_TIER[clTier(o)],ok:!!o.ok,k:[clTier(o)]}),
-  pk:o=>({t:`${fmtS(o.t||0)} · ${o.mv} turns`,ok:true,k:[-(o.t||0),-(o.mv||0)]})};
+  pk:o=>({t:`${fmtS(o.t||0)} · ${o.mv} turns`,ok:true,k:[-(o.t||0),-(o.mv||0)]}),ly:o=>({t:`${o.pts||0} pts guessing · ${o.rx||0} from their clue`,ok:true,k:[(o.pts||0)+(o.rx||0),o.n||0]}),px:o=>({t:`${o.n} step${o.n===1?"":"s"}`,ok:true,k:[o.n||0]})};
 const GSHORT={pr:o=>`${o.n}/3 · ${o.g}g`,cs:o=>o.ok?(o.m?`${o.m} miss`:"Clean"):"Outage",oh:o=>(o.s||0).toLocaleString(),tc:o=>(o.s||0).toLocaleString(),pw:o=>`${o.n}/5`,bh:o=>o.ok?`${o.pts}`:"Failed",tr:o=>o.ok?`${o.hops} hops`:"Timeout",pk:o=>`${o.mv} turns`,xw:o=>["Gave up","Revealed","Checked","Clean"][clTier(o)],ly:o=>`${o.pts||0} pts`,px:o=>`${o.n} turn${o.n===1?"":"s"}`};
 const GNAME={pr:"RAID Array",cs:"Cable Sort",oh:"Overheat",tc:"Tab Complete",pw:"Password Policy",...NG_NAME};
 function renderGameBoards(){for(const k of Object.keys(GRES)){const el=$("#gb-"+k);if(!el)continue;
@@ -1566,7 +1774,7 @@ function renderTeam(){const G6=[["pr","RAID"],["cs","Cable Sort"],["oh","Overhea
     return{u,g,c:g.filter(x=>x.done).length,sx:shiftXp(u),streak:st.streak,lv:st.lv}}).filter(o=>o.u===me||o.c||o.streak);
   rows.sort((a,b)=>b.c-a.c||b.sx-a.sx||(a.u===me?-1:1));
   $("#teamToday").innerHTML=rows.length?rows.map(o=>`<div class="tm ${o.u===me?"me":""} ${o.c===G6.length?"full":""}"><div class="who">${esc(nm(o.u))}<small>${esc(LEVELS[o.lv][0])} · ${o.streak}-day streak</small></div><div class="gl">${o.g.map(x=>`<span class="${x.done?(x.ok===false?"bad":"on"):""}" title="${esc(x.tip)}">${esc(x.l)}${x.done?`: <b>${esc(x.sh)}</b>`:""}</span>`).join("")}</div><div class="ct">${o.c}/${G6.length}<small>games</small></div><div class="xp">+${o.sx}<small>shift XP</small></div></div>`).join(""):`<div class="blank">No one has clocked in yet today.</div>`}
-function players(){return[...new Set([...Object.keys(scores),...Object.keys(notes),...Object.keys(votes),me])]}
+function players(){return[...new Set([...Object.keys(scores),...Object.keys(notes),...Object.keys(votes),...Object.keys(plays),me])]}
 function renderBoard(){
   const rows=players().map(u=>{const r=sdOf(u)[today]||{},st=stats(u);return{u,r,n:!!notes[u]?.d?.[today]?.w?.length,st,sx:shiftXp(u)}}).filter(o=>Object.keys(o.r).length||o.n).sort((a,b)=>b.sx-a.sx);
   $("#todayB").innerHTML=rows.length?`<table class="tbl"><thead><tr><th>#</th><th>Engineer</th><th>RAID</th><th>Cable Sort</th><th class="r">Overheat</th><th class="r">Tab Complete</th><th>Password</th><th>Ransomware</th><th class="r">Shift XP</th></tr></thead><tbody>${rows.map((o,i)=>`<tr class="${o.u===me?"me":""}"><td class="rank">${String(i+1).padStart(2,"0")}</td><td>${esc(nm(o.u))}</td>
@@ -1667,7 +1875,7 @@ function sbNudge(){flushNote();if(ACCT||!PLAYER?.token)return;if(ls.get(NUDGE)==
 async function sbInit(){if(!window.supabase||!window.supabase.createClient)return null;
   SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"uptime_auth"}});
   PLAYER=await sbIdentity();
-  const cols={notes:new Map(),votes:new Map(),scores:new Map()},subs={notes:[],votes:[],scores:[]},nameCache={};
+  const cols={notes:new Map(),votes:new Map(),scores:new Map(),plays:new Map()},subs={notes:[],votes:[],scores:[],plays:[]},nameCache={};
   const emit=c=>{const snap={docs:[...cols[c]].map(([id,data])=>({id,data:()=>data})),metadata:{fromCache:false}};for(const s of subs[c])try{s.cb(snap)}catch(e){console.error(e)}};
   const sig={};async function load(c){const{data,error}=await SB.from("docs").select("id,data").eq("collection",c);if(error)throw error;const m=new Map(data.map(r=>[r.id,r.data])),g=sj([...m].sort((x,y)=>x[0]<y[0]?-1:1));if(sig[c]===g&&loaded[c])return;sig[c]=g;loaded[c]=1;cols[c]=m;emit(c)}const loaded={};
   const refreshAll=()=>Promise.all(Object.keys(cols).filter(c=>subs[c].length).map(c=>load(c).catch(()=>{})));
@@ -1722,9 +1930,10 @@ setTimeout(()=>loadDict(),1500);
     loadT();loadDraft();renderAll();
     const got={n:0,v:0,s:0};const ready=()=>{if(got.n&&got.v&&got.s){clearTimeout(timer);const c=players().length;setStatus(`Live · ${c} engineer${c===1?"":"s"} on the cluster`,true);if(freshN&&freshS)checkPromo()}};
     db.collection("notes").onSnapshot(snap=>{notes={};for(const d of snap.docs)notes[d.id]=d.data();if(!snap.metadata?.fromCache)freshN=true;got.n=1;ready();if(!draft.note.length)loadDraft();renderAll();resolveNames()},()=>{clearTimeout(timer);setStatus("Couldn't load the team's data.")});
+    db.collection("plays").onSnapshot(snap=>{plays={};for(const d of snap.docs)plays[d.id]=d.data();if(!snap.metadata?.fromCache)freshP=true;try{lyRender();pxRender();ngHub()}catch(e){}resolveNames()},()=>{});
     db.collection("votes").onSnapshot(snap=>{votes={};for(const d of snap.docs)votes[d.id]=d.data();got.v=1;ready();renderAll();resolveNames()},()=>{});
     db.collection("scores").onSnapshot(snap=>{scores={};for(const d of snap.docs)scores[d.id]=d.data();if(!snap.metadata?.fromCache)freshS=true;got.s=1;
-      const mine=scores[me]?.d?.[today]||{};let ch=false;for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw","pn","pk","rs"])if(mine[g]&&!T.res[g]){T.res[g]=mine[g];ch=true}if(ch)saveT();
+      const mine=scores[me]?.d?.[today]||{};let ch=false;for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw","pn","pk","rs","ly","px"])if(mine[g]&&!T.res[g]){T.res[g]=mine[g];ch=true}if(ch)saveT();
       pushScores();ready();renderAll();resolveNames()},()=>{});
   }catch(e){clearTimeout(timer);setStatus("Solo mode: couldn't reach the team server. Reload to try again.")}
 })();

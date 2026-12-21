@@ -65,3 +65,11 @@ revoke execute on function public.register_player(text) from public, anon, authe
 -- ===== Board games (Dec 16): see migration "board_game_rooms" =====
 -- bg_rooms, bg_members, bg_inbox, bg_acts; written only through bg_create_room, bg_join, bg_leave, bg_act, bg_host_push,
 -- which all check the player with uptime_check (account login or device key). Private game data is encrypted in the browser.
+
+-- ===== Latency and Packet Loss (Dec 21): migration "allow_plays_collection" =====
+-- docs.collection may also be 'plays' (one entry per player for the two team games), and save_doc accepts it,
+-- with a 600000-byte cap for plays (drawings) instead of 256000. Same uptime_check rule: each player writes only their own entry.
+alter table public.docs drop constraint docs_collection_check;
+alter table public.docs add constraint docs_collection_check check (collection = any (array['notes','votes','scores','plays']));
+-- save_doc: "if p_collection not in ('notes','votes','scores','plays')" and
+-- "pg_column_size(p_data) > (case when p_collection = 'plays' then 600000 else 256000 end)"
