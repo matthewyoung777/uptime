@@ -27,7 +27,7 @@ body.ngwait .tab.nw,body.ngwait .nwh,body.ngwait .nwh+.lede,body.ngwait #ngames{
 .offshift[hidden]{display:none}.offshift{display:flex;gap:14px;align-items:flex-start;margin-top:18px;padding:16px 18px;border:1px solid #6d4d96;border-radius:14px;background:#1a1330}
 .offshift i{flex:none;width:12px;height:12px;margin-top:6px;border-radius:50%;background:var(--pu);box-shadow:0 0 10px var(--pu)}
 .offshift b{display:block;font:700 20px 'Chakra Petch',sans-serif;color:var(--ink)}.offshift span{color:var(--mute)}
-body.offday #shiftbar,body.offday #games,body.offday .nwh,body.offday .nwh+.lede,body.offday #ngames,body.offday .ofh,body.offday #teamToday,body.offday #v-shift>.lede:first-of-type,body.offday .tabs{display:none!important}
+body.offday #shiftbar,body.offday #games,body.offday .nwh,body.offday .nwh+.lede,body.offday #ngames,body.offday .ofh,body.offday .sech,body.offday .sech+.lede,body.offday #tgames,body.offday #teamToday,body.offday #v-shift>.lede:first-of-type,body.offday .tabs{display:none!important}
 </style>
 </head>
 <body>
@@ -89,7 +89,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 </style>
 <header>
   <div class="scene"><svg id="racks" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
-    <div class="brand"><h1>Up<span>time</span></h1><p>Six word games. One shift. Every day.</p></div>
+    <div class="brand"><h1>Up<span>time</span></h1><p>Six games. One shift. Every day.</p></div>
     <button class="backsh" type="button" data-v="shift" aria-label="Back to the shift"><span aria-hidden="true">←</span> Back to shift <kbd>Esc</kbd></button><nav class="sitenav" aria-label="Site"><button class="snav" data-v="shift" aria-selected="true">Shift</button><button class="snav" data-v="board">Board</button><button class="snav" data-v="career">Career</button></nav>
   </div>
   <div class="wrap">
@@ -124,6 +124,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 .gc .st{font-weight:700;font-size:15px}.gc .st.d{color:var(--gr)}.gc .st.t{color:var(--cy)}.gc.dn{background:linear-gradient(180deg,#143d31,#0d2620);border:1px solid #3cff8f55;box-shadow:inset 0 1px 0 #3cff8f22}.gc.dn:hover{border-color:var(--gr)}.gc.dn h3{color:#d8ffe8}.gc.dn p{color:#7fa596}.gc.dn .k{color:#6f9a87}.gc.dn .pill.d{background:var(--gr);color:#03260f;border-color:var(--gr);font-weight:700;box-shadow:0 0 10px #3cff8f55}.gc.dn .st{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#3cff8f12;border:1px solid #3cff8f33;font:700 15px 'Share Tech Mono',monospace;color:var(--gr)}.gc.dn .st::after{content:"View →";font:500 13px Rubik,sans-serif;color:#7fa596;white-space:nowrap}.gc.dn:hover .st::after{color:var(--gr)}
 .pill{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .pill.d{border-color:var(--gr);color:var(--gr)}
+.sech{font-size:26px;margin:28px 0 0}
 .shiftbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
 .shiftbar .lights{display:flex;gap:6px}.shiftbar .lights i{width:14px;height:14px;border-radius:3px;background:#0a1a2a;border:1px solid var(--line)}
 .shiftbar .lights i.on{background:var(--gr);box-shadow:0 0 8px var(--gr);border-color:var(--gr)}
@@ -131,11 +132,14 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 <main class="wrap">
 <section class="view" id="v-shift">
   <h2 class="vh" id="shiftH">Today's shift</h2>
-  <p class="lede">Play every game to clock a full shift and earn a +60 XP bonus. The Changelog crossword is optional. Everyone gets the same puzzles today, so compare on the Board.</p>
+  <p class="lede">Everyone gets the same puzzles today, so compare on the Board.</p>
   <div class="offshift" id="offShift" hidden></div>
-  <div class="shiftbar" id="shiftbar" style="margin-top:18px"></div>
+  <h3 class="sech">Daily Challenge</h3><p class="lede">Finish any 6 of these 9 games for a +60 XP bonus. Extra games still earn their own XP.</p>
+  <div class="shiftbar" id="shiftbar" style="margin-top:14px"></div>
   <div class="games" id="games"></div>
-  <div class="nwh"><h3>New games</h3><span class="pill nw" style="border-color:var(--pu);color:var(--pu)">testing</span></div><p class="lede" style="margin-top:4px">These are in testing. They earn XP but don't count toward the full-shift bonus yet.</p>
+  <h3 class="sech">Team games</h3><p class="lede">Played with your teammates' clues, notes and drawings. They earn XP but don't count toward the Daily Challenge.</p>
+  <div class="games" id="tgames"></div>
+  <div class="nwh"><h3>New games</h3><span class="pill nw" style="border-color:var(--pu);color:var(--pu)">testing</span></div><p class="lede" style="margin-top:4px">These are in testing. They earn XP but don't count toward the Daily Challenge yet.</p>
   <div class="games" id="ngames"></div>
 <style>
 .gb{margin:22px auto 0;max-width:620px}.gb:empty{display:none}.gb h3{font-size:20px;margin:0 0 8px}
@@ -148,7 +152,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 .tm{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(0,3fr) 64px 80px;gap:14px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .tm.me{border-color:#3cff8f66;background:#3cff8f0d}.tm.full{box-shadow:inset 3px 0 0 var(--gr)}
 .tm .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm .who small{display:block;font-weight:400;color:var(--mute);font-size:12px}
-.tm .gl{display:flex;gap:6px;flex-wrap:wrap}
+.tm .gl{display:flex;gap:6px;flex-wrap:wrap}.tm .gl .gsep{width:2px;align-self:stretch;margin:2px 4px;border-radius:2px;background:#4a6f96}
 .tm .gl span{font:600 12px Rubik,sans-serif;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:#5f7d96;white-space:nowrap}
 .tm .gl span b{font-family:'Share Tech Mono',monospace}.tm .gl span.on{border-color:#3cff8f88;color:var(--gr);background:#3cff8f14}.tm .gl span.bad{border-color:#ff5d7366;color:#ff9aa8;background:#ff5d7310}
 .tm .ct{font:700 18px 'Share Tech Mono',monospace;text-align:right}.tm .ct small{display:block;font:12px Rubik,sans-serif;color:var(--mute)}
@@ -156,7 +160,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 @media(max-width:700px){.tm{grid-template-columns:minmax(0,1fr) auto auto}.tm .gl{grid-column:1/-1;grid-row:2}}
 </style>
   <section id="hubPost" hidden><h3 style="margin-top:26px;font-size:22px">Last Ransomware round</h3><p class="lede" style="margin-top:4px">Here's how every note did, and who was crowned Mastermind. Everyone else stays anonymous.</p><div id="hubPostBody"></div><button class="btn" data-v="debug" data-dvgo="post" style="margin-top:4px">See all past rounds</button></section>
-  <h3 class="ofh" style="margin-top:26px;font-size:22px">Team today</h3><p class="lede ofh" style="margin-top:4px">Everyone's progress on today's shift. A light turns on when someone finishes a game.</p><div class="team" id="teamToday"></div>
+  <h3 class="ofh" style="margin-top:26px;font-size:22px">Team today</h3><p class="lede ofh" style="margin-top:4px">Everyone's progress on today's shift. A light turns on when someone finishes a game. Team games come after the divider.</p><div class="team" id="teamToday"></div>
   <div hidden><h3>Bonus game</h3><div class="games" id="bgames"></div></div>
 </section>
 
@@ -738,7 +742,7 @@ html.no-team [data-v=ly],html.no-team [data-v=px],html.no-team #v-ly,html.no-tea
 <section class="view" id="v-bonus" hidden>
   <div class="bw">
     <h2 class="vh"><span class="ok" id="ok-lb"></span> Load Balancer <span style="color:var(--mute);font-size:.6em">bonus</span></h2>
-    <p class="lede">An optional extra for bonus XP. It doesn't count toward the full shift.</p>
+    <p class="lede">An optional extra for bonus XP. It doesn't count toward the Daily Challenge.</p>
 
     <div id="bv-lb">
       <p class="lede">Fifteen letters of traffic, three servers. Click a server to select it, then click letters to route them there. Every letter must be used and every server has to spell a real word of 4+ letters. A 5/5/5 split is perfectly balanced.</p>
@@ -765,7 +769,7 @@ html.no-team [data-v=ly],html.no-team [data-v=px],html.no-team #v-ly,html.no-tea
 </style>
 <section class="view" id="v-board" hidden>
   <h2 class="vh">Today's board</h2>
-  <p class="lede">Everyone played the same puzzles today. Ranked by shift XP: every game in the shift, your Ransomware note and the full-shift bonus. Streaks and votes don't count here.</p>
+  <p class="lede">Everyone played the same puzzles today. Ranked by shift XP: every game you finish, your Ransomware note and the Daily Challenge bonus. Streaks and votes don't count here.</p>
   <div class="scroll" id="todayB"></div>
   <h2 class="vh" style="font-size:28px">All-time uptime</h2>
   <p class="lede">Ranked by career XP.</p>
@@ -814,7 +818,7 @@ html.no-team [data-v=ly],html.no-team [data-v=px],html.no-team #v-ly,html.no-tea
         <li>Cable Sort: <b>+15 to +30</b>, more for fewer mistakes</li>
         <li>Overheat: <b>+5 to +30</b>, based on score</li><li>Tab Complete: <b>+5 to +30</b>, based on score</li>
         <li>Ransomware: <b>+10</b> per note, <b>+5</b> for voting, <b>+15</b> per vote received, <b>+50</b> for being Mastermind (at least 2 votes, no tie)</li>
-        <li>Password Policy: <b>+3 to +30</b>, more for fewer wrong guesses and hints</li><li>Full shift (every game in a day): <b>+60</b></li><li>A RAID Array you don't finish: <b>+5</b>, plus <b>+4</b> per word solved</li>
+        <li>Password Policy: <b>+3 to +30</b>, more for fewer wrong guesses and hints</li><li>Daily Challenge (any 6 of the 9 solo games in a day): <b>+60</b></li><li>A RAID Array you don't finish: <b>+5</b>, plus <b>+4</b> per word solved</li>
         <li>Uptime streak: <b>+5</b> per day in a row, up to +25 a day</li></ul>
         <p class="tip">Votes on your Ransomware notes and Mastermind wins count once the next day's vote closes.</p></div>
       <div class="box"><h3>Your name</h3><p class="tip" style="margin:0 0 12px">You show up on the Board and in Debug as <b id="meName" style="color:var(--ink)">…</b>.</p><button class="btn" id="renameBtn">Change name</button></div>
@@ -983,8 +987,11 @@ function sdOf(u){const d={...(scores[u]?.d||{})};if(u===me)d[today]={...(d[today
    from the old thresholds onto the new ones (xpConv), so every player keeps the same level and progress bar. */
 /* Dec 21: Changelog, Latency and Render Farm joined the shift (Latency and Render Farm only where the claude runtime exists),
    and the full-shift bonus went from +20 to +60. */
-/* games on the Shift page that earn XP but aren't needed for the full shift (card key; score key) */
-const OPT=k=>k==="cl"||k==="xw";
+/* Daily Challenge (since Dec 21, 2026): any CH_N of the CH solo games earn the bonus. Latency, Render Farm and Ransomware are team games and don't count.
+   fullDay(s,k,rw) says whether a day earned the bonus: s = that day's results, rw = Ransomware note sent and voted. Earlier days keep the old every-game rule. */
+const CH=["pr","cs","oh","tc","pw","bh","tr","pk","xw"],CH_N=6;
+const chCount=s=>CH.filter(g=>s[g]).length;
+const fullDay=(s,k,rw)=>k>="2026-12-21"?chCount(s)>=CH_N:!!(rw&&(s.pl||(s.pr&&(s.ps||noPS(k))))&&s.cs&&s.oh&&s.tc&&(s.pw||!isNew(k))&&(k<"2026-12-18"||(s.bh&&s.tr&&s.pk)));
 const SHIFT_TEAM=true,FULL_BONUS=k=>k<"2026-12-21"?20:60;
 const NEW_TODAY=k=>today==="2026-12-21"&&["cl","ly","px"].includes(k);
 const XP_CUT="2026-12-18",XP_OLDT=[0,150,360,660,1050,1560,2220,3000,3960,5100,6450];
@@ -1002,12 +1009,12 @@ function stats(u){let pre=0;
     if(s.pr?.ok)raidOK++;if(s.ps?.ok)psB=Math.min(psB,s.ps.g);if(s.cs?.ok&&!s.cs.m)csP++;if(s.oh)ohB=Math.max(ohB,s.oh.s||0);
     if(hasN){nn++;x+=10;if(closedR(k,vr)){const c=tally(k),v=c[u]||0,max=Math.max(0,...Object.values(c));got+=v;x+=15*v;if(goldOf(c,u)){wins++;x+=50}
       const voters=Object.entries(votes).filter(([w,y])=>w!==u&&y?.d?.[k]).length;if(v>=2&&v===voters)unan++}}
-    if(hasN&&!mustVote(u,k)&&(s.pl||(s.pr&&(s.ps||noPS(k))))&&s.cs&&s.oh&&s.tc&&(s.pw||!isNew(k))&&(k<"2026-12-18"||(s.bh&&s.tr&&s.pk))&&(k<"2026-12-21"||(!SHIFT_TEAM||(s.ly?.sent&&s.ly?.all&&pxDone(s.px,k))))){full++;x+=FULL_BONUS(k)}
+    if(fullDay(s,k,hasN&&!mustVote(u,k))){full++;x+=FULL_BONUS(k)}
     if(k<XP_CUT)pre+=x;else xp+=x;if(k===today)xpT=x}
   const cast=Object.keys(votes[u]?.d||{}).length;for(const k of Object.keys(votes[u]?.d||{}))if(k<XP_CUT)pre+=5;else xp+=5;xp=Math.round(xp+xpConv(pre));if(Object.entries(votes[u]?.t||{}).some(([k,t])=>votes[u]?.d?.[k]&&dk(new Date(t))===today))xpT+=5;
   let streak=0,k=set.has(today)?today:prevShift(today);while(set.has(k)){streak++;k=prevShift(k)}
   return{xp,xpT,lv:levelOf(xp),notes:nn,got,wins,unan,best,streak,cast,full,raidOK,psB,tcB,pwOK,lbBal,pgB,csP,ohB,live:set.has(today)}}
-const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Full shift","Play every main game in a day",s=>s.full>=1],["Week on the floor","7 full shifts",s=>s.full>=7],["RAID rebuilt","Rebuild all 3 drives in RAID array",s=>s.raidOK>=1],["Clean patch","Solve Cable Sort with no mistakes",s=>s.csP>=1],["Ice cold","Score 3,000 in Overheat",s=>s.ohB>=3000],["Autocomplete","Score 1,000 in Tab Complete",s=>s.tcB>=1000],["Strong password","Crack all 5 passwords in a day",s=>s.pwOK>=1],["First +1","Get a vote on a Ransomware note",s=>s.got>=1],["Mastermind","Win a day of Ransomware",s=>s.wins>=1],["Unanimous","Win every Ransomware vote cast in a day",s=>s.unan>=1],["Three nines","3-day uptime streak",s=>s.best>=3],["Five nines","7-day uptime streak",s=>s.best>=7],["Root access","Reach Root",s=>s.lv>=10]];
+const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Challenge accepted","Finish a Daily Challenge",s=>s.full>=1],["Week on the floor","Finish 7 Daily Challenges",s=>s.full>=7],["RAID rebuilt","Rebuild all 3 drives in RAID array",s=>s.raidOK>=1],["Clean patch","Solve Cable Sort with no mistakes",s=>s.csP>=1],["Ice cold","Score 3,000 in Overheat",s=>s.ohB>=3000],["Autocomplete","Score 1,000 in Tab Complete",s=>s.tcB>=1000],["Strong password","Crack all 5 passwords in a day",s=>s.pwOK>=1],["First +1","Get a vote on a Ransomware note",s=>s.got>=1],["Mastermind","Win a day of Ransomware",s=>s.wins>=1],["Unanimous","Win every Ransomware vote cast in a day",s=>s.unan>=1],["Three nines","3-day uptime streak",s=>s.best>=3],["Five nines","7-day uptime streak",s=>s.best>=7],["Root access","Reach Root",s=>s.lv>=10]];
 let my=stats(me),P=perks(0);
 
 /* ---------- nav ---------- */
@@ -1848,15 +1855,16 @@ function renderHub(){const s=gameStatus();renderTeam();renderGameBoards();
   if(off){const n=nextShift(today),r=roundAt(n);$("#offShift").innerHTML=`<i aria-hidden="true"></i><div><b>Off shift for the weekend</b><span>Uptime is paused on Saturdays and Sundays, and weekends don't break your streak. The next shift is ${esc(nice(n))}.${r?` That's when the team votes on ${esc(wkName(r))}'s Ransomware notes.`:""} The Board and your Career are still open.</span></div>`;
     if(!["shift","board","career"].includes(view))setTimeout(()=>show("shift"),0)}
   $("#shiftH").textContent=off?`Weekend · ${nice(today)}`:`Shift #${numFor(today)} · ${nice(today)}`;
-  const G4=[["pr","RAID Array","Three drives failed. Solve three words at once in 10 guesses.","~3 min"],["cs","Cable Sort","Sort 16 cables into 4 groups before the breakers trip.","~4 min"],["oh","Overheat","Type fast to cool servers before overheated ones cook the room.","~2 min"],["tc","Tab Complete","60 seconds to complete as many word fragments as you can.","~1 min"],["pw","Password Policy","Crack five passwords hidden behind their double meanings, from tricky to brutal.","~4 min"],["bh","Bug Hunt","Minesweeper in a buggy source file. Clear every safe line without crashing three times.","~3 min"],["tr","Traceroute","Route one word to another, changing one letter per hop, in as few hops as you can.","~2 min"],["pk","Packet Path","Rotate cable tiles until every rack links back to the core switch.","~3 min"],...(SHIFT_TEAM?[["ly","Latency","Write today's clue for your secret spot on a scale, and guess your teammates' clues from the last shift. Done when both are finished.","~3 min"],["px","Render Farm","Draw the team's three daily prompts, then see how everyone else drew them.","~5 min"]]:[]),["debug","Ransomware","Answer the daily prompt with a ransom note made of cut-out words, and vote on the last shift's notes.","~3 min"],["cl","Changelog","An 11×11 crossword, with a commit-message clue hidden in it. Up to 100 XP, but not needed for the full shift.","~8 min"]];
-  $("#games").innerHTML=G4.map(([k,n,d,t])=>{const key=k==="debug"?"db":k,st=s[key],done=s.done[key];return `<button class="gc ${done?"dn":""}" data-v="${k}"><div class="top"><span class="k">${t}</span><span class="pill ${done?"d":!OPT(k)&&NEW_TODAY(k)?"nw":""}">${done?"✓ Done":OPT(k)?"Optional":NEW_TODAY(k)?"New":"To do"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${done?"d":st?"t":""}">${esc(st||"Play now →")}</span></button>`}).join("");
-  const need=G4.filter(g=>!OPT(g[0])),c=Object.entries(s.done).filter(([k,v])=>v&&!OPT(k)).length,fullOK=Object.entries(s.done).every(([k,v])=>v||OPT(k)||(k==="pw"&&!isNew(today)));
-  $("#shiftbar").innerHTML=`<span class="lights">${need.map((_,i)=>i).map(i=>`<i class="${i<c?"on":""}"></i>`).join("")}</span><span>${fullOK?`<b>Full shift clocked.</b> +${FULL_BONUS(today)} XP bonus earned.`:`${c} of ${need.length} done. Finish all ${need.length} for a <b>+${FULL_BONUS(today)} XP</b> full-shift bonus.`}</span><span style="margin-left:auto;color:var(--mute)">Today: <b style="color:var(--gr)">+${my.xpT} XP</b></span>`;
+  const G4=[["pr","RAID Array","Three drives failed. Solve three words at once in 10 guesses.","~3 min"],["cs","Cable Sort","Sort 16 cables into 4 groups before the breakers trip.","~4 min"],["oh","Overheat","Type fast to cool servers before overheated ones cook the room.","~2 min"],["tc","Tab Complete","60 seconds to complete as many word fragments as you can.","~1 min"],["pw","Password Policy","Crack five passwords hidden behind their double meanings, from tricky to brutal.","~4 min"],["bh","Bug Hunt","Minesweeper in a buggy source file. Clear every safe line without crashing three times.","~3 min"],["tr","Traceroute","Route one word to another, changing one letter per hop, in as few hops as you can.","~2 min"],["pk","Packet Path","Rotate cable tiles until every rack links back to the core switch.","~3 min"],["cl","Changelog","An 11×11 crossword, with a commit-message clue hidden in it. Worth up to 100 XP.","~8 min"]];
+  const GT=[...(SHIFT_TEAM?[["ly","Latency","Write today's clue for your secret spot on a scale, and guess your teammates' clues from the last shift. Done when both are finished.","~3 min"],["px","Render Farm","Draw the team's three daily prompts, then see how everyone else drew them.","~5 min"]]:[]),["debug","Ransomware","Answer the daily prompt with a ransom note made of cut-out words, and vote on the last shift's notes.","~3 min"]];
+  const c=chCount(sdOf(me)[today]||{}),full=c>=CH_N,cards=(L,solo)=>L.map(([k,n,d,t])=>{const key=k==="debug"?"db":k,st=s[key],done=s.done[key],nw=NEW_TODAY(k),extra=solo&&full;return `<button class="gc ${done?"dn":""}" data-v="${k}"><div class="top"><span class="k">${t}</span><span class="pill ${done?"d":nw&&!extra?"nw":""}">${done?"✓ Done":extra?"Extra XP":nw?"New":"To do"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${done?"d":st?"t":""}">${esc(st||"Play now →")}</span></button>`}).join("");
+  $("#games").innerHTML=cards(G4,true);$("#tgames").innerHTML=cards(GT,false);
+  $("#shiftbar").innerHTML=`<span class="lights">${[...Array(CH_N)].map((_,i)=>`<i class="${i<c?"on":""}"></i>`).join("")}</span><span>${full?`<b>Daily Challenge complete.</b> +${FULL_BONUS(today)} XP bonus earned.`:`${c} of ${CH_N} done. Finish ${CH_N-c} more for a <b>+${FULL_BONUS(today)} XP</b> bonus.`}</span><span style="margin-left:auto;color:var(--mute)">Today: <b style="color:var(--gr)">+${my.xpT} XP</b></span>`;
   const B3=[["lb","Load Balancer","Route 15 letters into 3 servers that each spell a word.",T.res.lb?(T.res.lb.ok?(T.res.lb.bal?"Perfectly balanced":"Balanced"):"Overloaded"):""]];
   $("#bgames").innerHTML=B3.map(([k,n,d,st])=>`<button class="gc" data-bv="${k}" style="min-height:170px"><div class="top"><span class="k">bonus</span><span class="pill ${st?"d":""}">${st?"Done":"Optional"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${st?"d":""}">${esc(st||"Play →")}</span></button>`).join("");
   for(const k of["pr","cs","oh","tc","pw","bh","tr","pk","db"])$("#ok-"+k)?.classList.toggle("on",s.done[k])}
-/* today's board: main games (Password Policy included), the Debug tag and the full-shift bonus only */
-function shiftXp(u){const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length;let x=0;for(const g of["pl","pr","ps","cs","oh","tc","pw","bh","tr","cl","xw","pn","pk","rs","ly","px"])x+=xpOf(g,r[g]);if(n)x+=10;if(n&&!mustVote(u,today)&&(r.pl||(r.pr&&(r.ps||noPS(today))))&&r.cs&&r.oh&&r.tc&&(r.pw||!isNew(today))&&(today<"2026-12-18"||(r.bh&&r.tr&&r.pk))&&(today<"2026-12-21"||(!SHIFT_TEAM||(r.ly?.sent&&r.ly?.all&&pxDone(r.px,today)))))x+=FULL_BONUS(today);return x}
+/* today's board: main games (Password Policy included), the Debug tag and the Daily Challenge bonus only */
+function shiftXp(u){const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length;let x=0;for(const g of["pl","pr","ps","cs","oh","tc","pw","bh","tr","cl","xw","pn","pk","rs","ly","px"])x+=xpOf(g,r[g]);if(n)x+=10;if(fullDay(r,today,n&&!mustVote(u,today)))x+=FULL_BONUS(today);return x}
 const GRES={pr:o=>({t:`${o.n}/3 · ${o.g} guesses`,ok:!!o.ok,k:[o.n,-o.g]}),cs:o=>({t:o.ok?(o.m?`${o.m} wrong`:"Clean patch"):"Outage",ok:!!o.ok,k:[o.ok?1:0,-(o.m||0)]}),
   oh:o=>({t:`${(o.s||0).toLocaleString()} pts`,ok:true,k:[o.s||0]}),tc:o=>({t:`${(o.s||0).toLocaleString()} pts · ${o.w||0} words`,ok:true,k:[o.s||0]}),
   pw:o=>({t:`${o.n}/5 · ${o.pts??0} pts`,ok:o.n>0,k:[o.pts??0,o.n]}),
@@ -1870,14 +1878,13 @@ function renderGameBoards(){for(const k of Object.keys(GRES)){const el=$("#gb-"+
   const mine=!!(sdOf(me)[today]||{})[k];
   el.innerHTML=`<h3>Today's ${GNAME[k]} scores</h3>`+(rows.length?`<ol>${rows.map((x,i)=>`<li class="${x.u===me?"me":""}"><span class="rk">${String(i+1).padStart(2,"0")}</span><span class="nm2">${esc(nm(x.u))}</span><span class="sc2 ${x.ok?"ok":"bad"}">${esc(x.t)}</span></li>`).join("")}</ol>`:`<p class="wait">No one has finished it yet today.${mine?"":" Be the first."}</p>`)}}
 function renderTeam(){const G6=[["pr","RAID"],["cs","Cable Sort"],["oh","Overheat"],["tc","Tab Complete"],["pw","Password"],["bh","Bug Hunt"],["tr","Traceroute"],["pk","Packet Path"],["xw","Changelog"],...(SHIFT_TEAM?[["ly","Latency"],["px","Render Farm"]]:[]),["db","Ransomware"]];
-  const nReq=G6.filter(g=>!OPT(g[0])).length;
   const rows=players().map(u=>{const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length,st=stats(u);
     const g=G6.map(([k,l])=>{const o=k==="db"?(rwDone(u,today)?{ok:true}:null):k==="ly"?(r.ly?.sent&&r.ly?.all?r.ly:null):k==="px"?(pxDone(r.px,today)?r.px:null):r[k];const ok=!o?null:k==="pr"||k==="cs"||k==="pw"||k==="bh"||k==="tr"?!!o.ok||(k==="pw"&&o.n>0):true;
       const tip=!o?(k==="db"&&n?"Note sent, still needs to vote":"Not played yet"):k==="pr"?`${o.n}/3 drives in ${o.g} guesses`:k==="cs"?(o.ok?(o.m?`${o.m} wrong`:"Clean patch"):"Outage"):k==="oh"?`${(o.s||0).toLocaleString()} pts`:k==="tc"?`${(o.s||0).toLocaleString()} pts`:k==="pw"?`${o.n}/5 cracked`:k==="bh"?(o.ok?`Shipped with ${o.h} crash${o.h===1?"":"es"}`:`Build failed at ${o.c}%`):k==="tr"?(o.ok?`${o.hops} hops (best ${o.par})`:"Timed out"):k==="pk"?`Network up in ${o.mv} turns`:k==="xw"?CL_TIER[clTier(o)]:k==="ly"?`Signal sent · ${o.pts||0} pts guessing`:k==="px"?`${o.d??0}/3 prompts drawn`:"Note sent and voted";
-      return{l,opt:OPT(k),done:!!o,ok,tip,sh:!o?"":k==="db"?"Sent":GSHORT[k](o)}});
-    return{u,g,c:g.filter(x=>x.done&&!x.opt).length,sx:shiftXp(u),streak:st.streak,lv:st.lv}}).filter(o=>o.u===me||o.g.some(x=>x.done)||o.streak);
+      return{l,team:!CH.includes(k),done:!!o,ok,tip,sh:!o?"":k==="db"?"Sent":GSHORT[k](o)}});
+    return{u,g,c:Math.min(CH_N,chCount(r)),sx:shiftXp(u),streak:st.streak,lv:st.lv}}).filter(o=>o.u===me||o.g.some(x=>x.done)||o.streak);
   rows.sort((a,b)=>b.c-a.c||b.sx-a.sx||(a.u===me?-1:1));
-  $("#teamToday").innerHTML=rows.length?rows.map(o=>`<div class="tm ${o.u===me?"me":""} ${o.c===nReq?"full":""}"><div class="who">${esc(nm(o.u))}<small>${esc(LEVELS[o.lv][0])} · ${o.streak}-day streak</small></div><div class="gl">${o.g.map(x=>`<span class="${x.done?(x.ok===false?"bad":"on"):""}" title="${esc(x.tip)}">${esc(x.l)}${x.done?`: <b>${esc(x.sh)}</b>`:""}</span>`).join("")}</div><div class="ct">${o.c}/${nReq}<small>games</small></div><div class="xp">+${o.sx}<small>shift XP</small></div></div>`).join(""):`<div class="blank">No one has clocked in yet today.</div>`}
+  $("#teamToday").innerHTML=rows.length?rows.map(o=>`<div class="tm ${o.u===me?"me":""} ${o.c===CH_N?"full":""}"><div class="who">${esc(nm(o.u))}<small>${esc(LEVELS[o.lv][0])} · ${o.streak}-day streak</small></div><div class="gl">${o.g.map((x,i)=>`${x.team&&!o.g[i-1]?.team?`<i class="gsep" title="Team games" aria-hidden="true"></i>`:""}<span class="${x.done?(x.ok===false?"bad":"on"):""}" title="${esc(x.tip)}">${esc(x.l)}${x.done?`: <b>${esc(x.sh)}</b>`:""}</span>`).join("")}</div><div class="ct">${o.c}/${CH_N}<small>challenge</small></div><div class="xp">+${o.sx}<small>shift XP</small></div></div>`).join(""):`<div class="blank">No one has clocked in yet today.</div>`}
 function players(){return[...new Set([...Object.keys(scores),...Object.keys(notes),...Object.keys(votes),...Object.keys(plays),me])]}
 function renderBoard(){
   const rows=players().map(u=>{const r=sdOf(u)[today]||{},st=stats(u);return{u,r,n:!!notes[u]?.d?.[today]?.w?.length,st,sx:shiftXp(u)}}).filter(o=>Object.keys(o.r).length||o.n).sort((a,b)=>b.sx-a.sx);
@@ -1886,11 +1893,11 @@ function renderBoard(){
   const cell=(o,k,t,ok)=>{if(!o)return`<td class="dim">–</td>`;const v=ok?ok(o):null;return`<td class="${v==null?"":v?"gd":"bd"}">${esc((t||GSHORT[k])(o))}</td>`};
   $("#todayB").innerHTML=rows.length?`<table class="tbl"><thead><tr><th>#</th><th>Engineer</th><th class="r">Shift XP</th>${C.map(c=>`<th>${c[1]}</th>`).join("")}<th>Ransomware</th></tr></thead><tbody>${rows.map((o,i)=>`<tr class="${o.u===me?"me":""}"><td class="rank">${String(i+1).padStart(2,"0")}</td><td>${esc(nm(o.u))}</td><td class="r">${o.sx}</td>${C.map(([k,,t,ok])=>cell(o.r[k],k,t,ok)).join("")}<td class="${o.n?(rwDone(o.u,today)?"gd":""):"dim"}">${o.n?(rwDone(o.u,today)?"Done":"Vote left"):"–"}</td></tr>`).join("")}</tbody></table>`:`<div class="blank">No one has played today yet. Be the first on shift.</div>`;
   const all=players().map(u=>({u,...stats(u)})).filter(o=>o.xp>0).sort((a,b)=>b.xp-a.xp);
-  $("#allB").innerHTML=all.length?`<table class="tbl"><thead><tr><th>#</th><th>Engineer</th><th>Level</th><th class="r">XP</th><th class="r">Full shifts</th><th class="r">Mastermind wins</th><th class="r">Streak</th></tr></thead><tbody>${all.map((o,i)=>`<tr class="${o.u===me?"me":""}"><td class="rank">${String(i+1).padStart(2,"0")}</td><td class="${o.lv>=10?"rootglow":""}">${esc(nm(o.u))}</td><td>${o.lv+1} · ${esc(LEVELS[o.lv][0])}</td><td class="r">${o.xp.toLocaleString()}</td><td class="r">${o.full}</td><td class="r">${o.wins}</td><td class="r">${o.streak}d</td></tr>`).join("")}</tbody></table>`:`<div class="blank">The all-time board fills in as people play.</div>`}
+  $("#allB").innerHTML=all.length?`<table class="tbl"><thead><tr><th>#</th><th>Engineer</th><th>Level</th><th class="r">XP</th><th class="r">Challenges</th><th class="r">Mastermind wins</th><th class="r">Streak</th></tr></thead><tbody>${all.map((o,i)=>`<tr class="${o.u===me?"me":""}"><td class="rank">${String(i+1).padStart(2,"0")}</td><td class="${o.lv>=10?"rootglow":""}">${esc(nm(o.u))}</td><td>${o.lv+1} · ${esc(LEVELS[o.lv][0])}</td><td class="r">${o.xp.toLocaleString()}</td><td class="r">${o.full}</td><td class="r">${o.wins}</td><td class="r">${o.streak}d</td></tr>`).join("")}</tbody></table>`:`<div class="blank">The all-time board fills in as people play.</div>`}
 function renderXP(){const nx=LEVELS[my.lv+1],cur=LEVELS[my.lv][1],pct=nx?Math.round(100*(my.xp-cur)/(nx[1]-cur)):100;
   $("#xps").innerHTML=`<span class="lv">Lv ${my.lv+1} · <b>${esc(LEVELS[my.lv][0])}</b></span><span class="meter"><i style="width:${pct}%"></i></span><small>${nx?`${my.xp.toLocaleString()} / ${nx[1].toLocaleString()} XP`:`${my.xp.toLocaleString()} XP · max level`}</small><span class="streak ${my.live?"on":""}"><i></i>${my.streak}-day streak</span>`;
   $("#hero").innerHTML=`<div class="t">Level ${my.lv+1} of ${LEVELS.length}</div><h2 class="${my.lv>=10?"rootglow":""}">${esc(LEVELS[my.lv][0])}</h2><div class="rowx"><span>${my.xp.toLocaleString()} XP</span><span>${nx?`${(nx[1]-my.xp).toLocaleString()} XP to ${esc(nx[0])}`:"Max level. You are root."}</span></div><div class="meter"><i style="width:${pct}%"></i></div>${nx?`<div class="next">Next promotion unlocks: <b>${esc(nx[2])}</b></div>`:""}
-    <div class="stats"><div><b>${my.streak}d</b><span>Uptime streak</span></div><div><b>${my.best}d</b><span>Best streak</span></div><div><b>${my.full}</b><span>Full shifts</span></div><div><b>${my.psB<99?my.psB+"/10":"–"}</b><span>Best stream</span></div><div><b>${my.ohB.toLocaleString()}</b><span>Best Overheat</span></div><div><b>${my.wins}</b><span>Mastermind wins</span></div></div>`;
+    <div class="stats"><div><b>${my.streak}d</b><span>Uptime streak</span></div><div><b>${my.best}d</b><span>Best streak</span></div><div><b>${my.full}</b><span>Daily Challenges</span></div><div><b>${my.psB<99?my.psB+"/10":"–"}</b><span>Best stream</span></div><div><b>${my.ohB.toLocaleString()}</b><span>Best Overheat</span></div><div><b>${my.wins}</b><span>Mastermind wins</span></div></div>`;
   $("#ladder").innerHTML=LEVELS.map((l,i)=>`<li class="${i<my.lv?"got":i===my.lv?"got cur":""}"><span class="d"></span><span><b>${i+1} · ${esc(l[0])}</b><small>${esc(l[2])}</small></span><span class="x">${l[1].toLocaleString()} XP</span></li>`).join("");
   $("#badges").innerHTML=BADGES.map(b=>{const g=b[2](my);return `<div class="bd ${g?"got":""}"><b>${esc(b[0])}</b><span>${g?"Earned · ":""}${esc(b[1])}</span></div>`}).join("")}
 function checkPromo(){const k="uptime-lv-"+me,last=ls.get(k);if(last!==null&&my.lv>last)toast(`Promoted to ${LEVELS[my.lv][0]}`,`Unlocked: ${LEVELS[my.lv][2]}`);ls.set(k,my.lv)}
