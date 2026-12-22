@@ -696,6 +696,15 @@ html.no-team [data-v=ly],html.no-team [data-v=px],html.no-team #v-ly,html.no-tea
 .pxstep .who{font-size:12px;color:var(--mute);margin-bottom:4px}
 .pxstep .txt{font:700 18px 'Chakra Petch',sans-serif;overflow-wrap:anywhere}
 .pxstep .pxsvg{max-width:300px;margin:0}
+.rx{display:grid;gap:8px;margin-top:2px;min-width:0;text-align:left}
+.rxb{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rxp{min-height:36px;min-width:36px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--line);background:#0b1a2a;color:var(--ink);font:500 14px Rubik,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.rxp:hover:not(:disabled){border-color:var(--cy)}.rxp[aria-pressed=true]{border-color:var(--cy);background:#4fe3f024}.rxp:disabled{cursor:default;opacity:1}
+.rxp.add{color:var(--mute);border-style:dashed}.rxpal{display:flex;flex-wrap:wrap;gap:4px}.rxpal .rxp{font-size:19px;padding:4px 8px;min-width:42px;min-height:42px}
+.rxc{list-style:none;margin:0;padding:0;display:grid;gap:5px}.rxc li{font-size:14px;line-height:1.4;overflow-wrap:anywhere;color:var(--ink)}.rxc b{color:var(--cy);font-weight:600}
+.rxd{border:0;background:none;color:var(--mute);cursor:pointer;font:500 12px Rubik,sans-serif;text-decoration:underline;padding:4px 6px}
+.rxf{display:flex;gap:6px}.rxf input{flex:1;min-width:0;min-height:42px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:#06111c;color:var(--ink);font:400 16px Rubik,sans-serif}.rxf .btn{padding:6px 14px;min-height:42px}
+.rx .tip{margin:0}
 .pxch{border-top:1px dashed var(--line);padding-top:12px;margin-top:12px}
 .pxch:first-child{border-top:0;margin-top:0;padding-top:0}
 .pxch summary{cursor:pointer;font:700 16px 'Chakra Petch',sans-serif;list-style:none;display:flex;justify-content:space-between;gap:10px}
@@ -1393,8 +1402,9 @@ $("#voteBody").addEventListener("click",e=>{const b=e.target.closest("[data-vote
 function pastDays(){const vr=voteRound(),s=new Set();for(const n of Object.values(notes))for(const k of Object.keys(n?.d||{}))if(closedR(k,vr))s.add(k);return[...s].sort().reverse()}
 function postDay(k,gold,head){const list=notesOn(k),c=tally(k);list.sort((a,b)=>(c[b.u]||0)-(c[a.u]||0));
   return `<div class="day"><div class="prompt"><span class="tk">${esc(ticketFor(k))}</span><div><small>${esc(nice(k))} · ransom demand</small><h2>${esc(promptFor(k))}</h2></div></div><div class="grid">${list.map(n=>{const v=c[n.u]||0,win=goldOf(c,n.u),g=gold[n.u]?"gold":"";
-    return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${n.u===me?"You":win?esc(nm(n.u)):"Anonymous"}</span><span>${win?'<span class="crown">★ Mastermind</span> ':""}${v} vote${v===1?"":"s"}</span></div></article>`}).join("")}</div></div>`}
-function renderPost(){const days=pastDays().slice(0,14),gold={};for(const u of Object.keys(notes))gold[u]=stats(u).lv>=9;
+    return `<article class="card${win?" win":""}"><div class="tag"><div class="note">${n.w.map((w,i)=>scrap(w,n.u+k+i,"",g)).join("")}</div></div><div class="cf"><span class="${n.u===me?"mine":""}">${n.u===me?"You":win?esc(nm(n.u)):"Anonymous"}</span><span>${win?'<span class="crown">★ Mastermind</span> ':""}${v} vote${v===1?"":"s"}</span></div>${rxBox(`rw|${k}|${n.u}`)}</article>`}).join("")}</div></div>`}
+function renderPost(){rxKeep(renderPostNow)}
+function renderPostNow(){const days=pastDays().slice(0,14),gold={};for(const u of Object.keys(notes))gold[u]=stats(u).lv>=9;
   const hp=$("#hubPost");if(hp){hp.hidden=!days.length;if(days.length)$("#hubPostBody").innerHTML=postDay(days[0],gold,false)}
   if(!days.length){$("#resBody").innerHTML=`<div class="blank">No finished rounds yet. Each day's notes are voted on the next day, and results show up here once that vote closes.</div>`;return}
   $("#resBody").innerHTML=days.map(k=>postDay(k,gold,true)).join("")}
@@ -1637,7 +1647,9 @@ $("#pkg").addEventListener("keydown",e=>{const b=e.target.closest("[data-pk]");i
 /* ---------- Team games: Latency, Render Farm ----------
    Shared data lives in the "plays" collection: plays/<playerId> = {d:{<day>:{ly:{c,t,g:{<uid>:{v,t}}}, px:{a:[{ch,s,v,t}], cl:{ch,s,t}}}}}
    Everyone reads every doc; each player writes only their own. */
-let plays={},freshP=false,playBusy=false;
+let plays={},freshP=false,playBusy=false,playPend=0,playQ=Promise.resolve();
+/* one write at a time, each sending the newest local copy, so a drawing and a reaction can't overwrite each other */
+function playWrite(){playPend++;const p=playQ.then(()=>db.doc("plays/"+me).set(plays[me]));playQ=p.then(()=>{playPend--},()=>{playPend--});return p}
 const dayShift=(k,n)=>{const [y,m,d]=k.split("-").map(Number);return dk(new Date(y,m-1,d+n,12))};
 const pday=(u,k=today)=>plays[u]?.d?.[k]||{};
 const ini=u=>u===me?"You":((names[u]||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase()||"?");
@@ -1646,8 +1658,8 @@ async function playSave(mut,k0){
   while(playBusy)await new Promise(z=>setTimeout(z,60));playBusy=true;const k=k0||today,had=plays[me]?.d;
   const all=JSON.parse(JSON.stringify(plays[me]?.d||{})),day=all[k]||(all[k]={});mut(day);
   const p1=prevShift(today),p2=prevShift(p1),keep=[today,p1,p2];for(const k of Object.keys(all))if(!keep.includes(k))delete all[k];else if(k===p2)delete all[k].px;/* the third day keeps only Latency, not drawings */
-  plays[me]={d:all};let ok=true;
-  if(db){try{await db.doc("plays/"+me).set({d:all})}catch(e){ok=false;plays[me]={...(plays[me]||{}),d:had||{}};setStatus("Couldn't save. Check your connection and try again.")}}
+  plays[me]={...(plays[me]||{}),d:all};let ok=true;
+  if(db){try{await playWrite()}catch(e){ok=false;plays[me]={...(plays[me]||{}),d:had||{}};setStatus("Couldn't save. Check your connection and try again.")}}
   playBusy=false;lyRender();pxRender();ngHub();return ok}
 function teamMsg(id,t){const e=$(id);if(!e)return;e.textContent=t;clearTimeout(e._t);e._t=setTimeout(()=>e.textContent="",3200)}
 const notReady=()=>db&&!freshP;
@@ -1731,7 +1743,7 @@ function pxSvg(v,cls="pxsvg"){let d=[];try{d=JSON.parse(v)}catch(e){}if(!Array.i
     return`<path d="${s}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}).join("");
   return`<svg class="${cls}" viewBox="0 0 480 360" role="img" aria-label="A teammate's drawing"><rect width="480" height="360" fill="#f4f8fb"/>${paths}</svg>`}
 function pxGallery(k,i){const rows=Object.keys(plays).map(u=>({u,x:pxDrOf(u,k)[i]})).filter(o=>o.x?.v).sort((a,b)=>(a.u===me?-1:b.u===me?1:0)||(a.x.t||0)-(b.x.t||0));
-  return rows.length?`<div class="pxgal">${rows.map(o=>`<figure>${pxSvg(o.x.v)}<figcaption>${esc(nm(o.u))}</figcaption></figure>`).join("")}</div>`:`<p class="tempty">No drawings yet.</p>`}
+  return rows.length?`<div class="pxgal">${rows.map(o=>`<figure>${pxSvg(o.x.v)}<figcaption>${esc(nm(o.u))}</figcaption>${rxBox(`px|${k}|${o.u}|${i}`)}</figure>`).join("")}</div>`:`<p class="tempty">No drawings yet.</p>`}
 /* drops points that don't visibly change a line (under 0.7 of a unit on the 480x360 canvas), so drawings take less data */
 function pxThin(p,tol=.7){const n=p.length/2;if(n<3)return p;const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const q=[[0,n-1]];
   while(q.length){const[a,b]=q.pop();const ax=p[2*a],ay=p[2*a+1],dx=p[2*b]-ax,dy=p[2*b+1]-ay,L=dx*dx+dy*dy;let m=0,at=-1;
@@ -1739,7 +1751,8 @@ function pxThin(p,tol=.7){const n=p.length/2;if(n<3)return p;const keep=new Uint
     if(m>tol){keep[at]=1;q.push([a,at],[at,b])}}
   const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[2*i],p[2*i+1]);return o}
 let pxDraw=null,pxTool={c:0,w:1},pxOpen=null;
-function pxRender(){if(!$("#pxTask"))return;$("#pxNo").textContent="#"+numFor(today);
+function pxRender(){rxKeep(pxRenderNow)}
+function pxRenderNow(){if(!$("#pxTask"))return;$("#pxNo").textContent="#"+numFor(today);
   const P=pxPrompts(today),mine=pxDrOf(me),n=pxDrawn();
   if(pxOpen!=null&&pxDraw&&(pxDraw.day===today?!mine[pxOpen]?.v:pxDraw.day===prevShift(today))){/* keep the canvas the player is drawing on */}
   else{pxOpen=null;pxDraw=null;
@@ -1777,6 +1790,47 @@ document.addEventListener("click",async e=>{
     if(!ok){if(!pxDraw&&(D.day===today||D.day===prevShift(today))){pxOpenDraw(i);pxDraw.strokes=D.strokes;if(D.day!==today){pxDraw.day=D.day;$("#pxTask .pxprev .q").textContent=`"${pxPrompts(D.day)[i]}"`}pxPaint()}return teamMsg("#pxMsg","Your drawing didn't send. Check your connection and try again.")}
     if(late){await pastScore(D.day,"px",{...(scores[me]?.d?.[D.day]?.px||{}),d:pxDrawn(D.day)});return teamMsg("#pxMsg",`Sent. It counts for ${wkName(D.day)}'s shift.`)}
     teamMsg("#pxMsg",pxDrawn()>=PX_N?"All three drawn! Scroll down to see everyone's drawings.":"Sent. Scroll down to see everyone's drawings for that prompt.")}});
+
+/* ===== Reactions and comments on Render Farm drawings and finished Ransomware notes (never on notes still being voted on).
+   Shared data: plays/<playerId>.rx = {<item>:{e:[emoji ids], c:[{x: text, t}]}}, beside the games' "d". Each player writes only their own doc.
+   Item: "px|<day>|<artist>|<prompt 0-2>" or "rw|<day>|<author>". Items older than RX_DAYS are dropped on the player's next save. */
+const RX_E=[["lol","😂","Funny"],["love","❤️","Love it"],["fire","🔥","Fire"],["clap","👏","Well done"],["mind","🤯","Mind blown"],["dead","💀","I'm dead"],["hmm","🤔","Hmm"],["bug","🐛","It's a bug"]];
+const RX_LEN=100,RX_MAX=3,RX_DAYS=40;
+const rxKeys=new Map(),rxPal=new Set(),rxOpen=new Set(),rxDraft={};
+const rxOf=(u,key)=>{const o=plays[u]?.rx?.[key]||{};return{e:Array.isArray(o.e)?o.e:[],c:Array.isArray(o.c)?o.c.filter(c=>c&&typeof c.x==="string"&&c.x.trim()).slice(0,RX_MAX):[]}};
+/* the DOM only gets a hashed id, so page markup doesn't name an anonymous note's author */
+function rxBox(key){const h="r"+hash(key);rxKeys.set(h,key);return`<div class="rx" data-rx="${h}">${rxInner(h)}</div>`}
+function rxInner(h){const key=rxKeys.get(h),own=key.split("|")[2]===me,us=Object.keys(plays),mine=rxOf(me,key),open=rxOpen.has(h);
+  const pills=RX_E.map(([id,em,label])=>{const who=us.filter(u=>rxOf(u,key).e.includes(id));if(!who.length)return"";const names=who.map(nm).join(", ");
+    return`<button type="button" class="rxp" data-rxe="${id}" aria-pressed="${who.includes(me)}" title="${esc(names)}" aria-label="${label}: ${who.length}, from ${esc(names)}" ${own?"disabled":""}>${em} ${who.length}</button>`}).join("");
+  const cs=us.flatMap(u=>rxOf(u,key).c.map((c,i)=>({u,i,x:c.x.slice(0,RX_LEN),t:num(c.t)}))).sort((a,b)=>a.t-b.t),shown=open?cs:cs.slice(-2),hid=cs.length-shown.length;
+  return`<div class="rxb">${pills}${own?"":`<button type="button" class="rxp add" data-rxpal aria-expanded="${rxPal.has(h)}" aria-label="Add a reaction">☺ +</button>`}<button type="button" class="rxp add" data-rxopen aria-expanded="${open}">${open?"Close":cs.length?`Comments (${cs.length})`:"Comment"}</button></div>`
+    +(rxPal.has(h)&&!own?`<div class="rxpal" role="group" aria-label="Pick a reaction">${RX_E.map(([id,em,label])=>`<button type="button" class="rxp" data-rxe="${id}" aria-pressed="${mine.e.includes(id)}" aria-label="${label}" title="${label}">${em}</button>`).join("")}</div>`:"")
+    +(shown.length?`<ul class="rxc">${shown.map(c=>`<li><b>${esc(nm(c.u))}</b> ${esc(c.x)}${c.u===me&&open?` <button type="button" class="rxd" data-rxdel="${c.i}" aria-label="Delete your comment">Delete</button>`:""}</li>`).join("")}</ul>`:"")
+    +(hid?`<p class="tip">${hid} earlier comment${hid===1?"":"s"}</p>`:"")
+    +(open?(mine.c.length>=RX_MAX?`<p class="tip">That's your ${RX_MAX} comments on this one. Delete one to add another.</p>`:`<form class="rxf"><input maxlength="${RX_LEN}" autocomplete="off" placeholder="Say something nice" aria-label="Your comment" value="${esc(rxDraft[h]||"")}"><button class="btn go">Post</button></form>`):"")}
+/* re-render without losing the comment box someone is typing in */
+function rxKeep(fn){const a=document.activeElement,box=a?.closest?.(".rx");let id,s,e,sel;
+  if(box){const host=box.closest("[id]");id=host&&"#"+host.id;s=a.selectionStart;e=a.selectionEnd;sel=`.rx[data-rx="${box.dataset.rx}"] `+(a.tagName==="INPUT"?"input":a.dataset.rxe?`[data-rxe="${a.dataset.rxe}"]`:a.hasAttribute("data-rxpal")?"[data-rxpal]":"[data-rxopen]")}
+  fn();
+  if(box&&!a.isConnected){const n=$((id?id+" ":"")+sel);if(n){n.focus({preventScroll:true});if(s!=null&&n.setSelectionRange)n.setSelectionRange(s,e)}}}
+function rxDraw(){rxKeep(()=>{for(const b of $$(".rx"))b.innerHTML=rxInner(b.dataset.rx)})}
+async function rxSave(key,mut){
+  if(notReady()){toast("Still connecting","Try again in a moment.");return false}
+  const r=JSON.parse(JSON.stringify(plays[me]?.rx||{})),cut=dayNo(today)-RX_DAYS,o=rxOf(me,key);
+  const it={e:[...o.e],c:o.c.map(c=>({...c}))};mut(it);if(it.e.length||it.c.length)r[key]=it;else delete r[key];
+  for(const k of Object.keys(r))if(!(dayNo(k.split("|")[1])>=cut))delete r[k];
+  const had=plays[me]?.rx?.[key];plays[me]={d:{},...(plays[me]||{}),rx:r};rxDraw();if(!db)return true;
+  try{await playWrite();return true}
+  catch(e){const b={...(plays[me]?.rx||{})};if(had)b[key]=had;else delete b[key];plays[me]={...plays[me],rx:b};rxDraw();toast("Couldn't save that","Check your connection and try again.");return false}}
+document.addEventListener("click",e=>{const box=e.target.closest(".rx");if(!box)return;const h=box.dataset.rx,key=rxKeys.get(h),own=key.split("|")[2]===me;
+  if(e.target.closest("[data-rxpal]")){rxPal.has(h)?rxPal.delete(h):rxPal.add(h);return rxDraw()}
+  if(e.target.closest("[data-rxopen]")){const o=!rxOpen.has(h);o?rxOpen.add(h):rxOpen.delete(h);rxDraw();if(o)box.querySelector(".rxf input")?.focus();return}
+  const b=e.target.closest("[data-rxe]");if(b){if(own)return;const id=b.dataset.rxe;rxPal.delete(h);return void rxSave(key,it=>{it.e=it.e.includes(id)?it.e.filter(x=>x!==id):[...it.e,id]})}
+  const d=e.target.closest("[data-rxdel]");if(d)rxSave(key,it=>{it.c.splice(+d.dataset.rxdel,1)})});
+document.addEventListener("input",e=>{const b=e.target.closest(".rxf")&&e.target.closest(".rx");if(b)rxDraft[b.dataset.rx]=e.target.value});
+document.addEventListener("submit",async e=>{const f=e.target.closest(".rxf");if(!f)return;e.preventDefault();const h=f.closest(".rx").dataset.rx,x=f.querySelector("input").value.replace(/\s+/g," ").trim().slice(0,RX_LEN);if(!x||notReady())return;
+  rxDraft[h]="";f.querySelector("input").value="";if(!await rxSave(rxKeys.get(h),it=>{if(it.c.length<RX_MAX)it.c.push({x,t:Date.now()})})){rxDraft[h]=x;rxDraw()}});
 
 /* ---------- hub, board, career ---------- */
 function gameStatus(){const r=sdOf(me)[today]||{},n=!!notes[me]?.d?.[today]?.w?.length,pl=T.pl,cs=T.cs;
@@ -1849,7 +1903,7 @@ $("#resetBox").addEventListener("click",async e=>{
   $("#resetUI").innerHTML='<button class="btn" id="resetAsk" style="border-color:var(--acc);color:var(--acc)">Reset my progress</button>';renderAll();
   toast(failed?"Reset partly failed":"Progress reset",failed?"Some saved data couldn't be deleted. Try again.":"Your past results are gone. Today's games stay counted.")});
 async function resolveNames(){if(!user)return;const ids=players().filter(i=>i!==me);if(!ids.length)return;
-  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps?.[id]?.name||"";if(n&&names[id]!==n){names[id]=n;ch=true}}if(ch){renderPost();renderBoard();renderTeam();renderGameBoards()}}catch(e){}}
+  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps?.[id]?.name||"";if(n&&names[id]!==n){names[id]=n;ch=true}}if(ch){renderPost();rxDraw();renderBoard();renderTeam();renderGameBoards()}}catch(e){}}
 
 /* ---------- Supabase backend (replaces Claude's db/user) ---------- */
 const SB_URL="https://wivnbhsowhojhtsoybnc.supabase.co";
@@ -1990,7 +2044,7 @@ setTimeout(()=>loadDict(),1500);
     loadT();loadDraft();renderAll();
     const got={n:0,v:0,s:0};const ready=()=>{if(got.n&&got.v&&got.s){clearTimeout(timer);const c=players().length;setStatus(`Live · ${c} engineer${c===1?"":"s"} on the cluster`,true);if(freshN&&freshS)checkPromo()}};
     db.collection("notes").onSnapshot(snap=>{notes={};for(const d of snap.docs)notes[d.id]=d.data();if(!snap.metadata?.fromCache)freshN=true;got.n=1;ready();if(!draft.note.length)loadDraft();renderAll();resolveNames()},()=>{clearTimeout(timer);setStatus("Couldn't load the team's data.")});
-    db.collection("plays").onSnapshot(snap=>{plays={};for(const d of snap.docs)plays[d.id]=d.data();if(!snap.metadata?.fromCache)freshP=true;try{lyRender();pxRender();ngHub()}catch(e){}lySettle();resolveNames()},()=>{});
+    db.collection("plays").onSnapshot(snap=>{const own=plays[me];plays={};for(const d of snap.docs)plays[d.id]=d.data();if(playPend&&own)plays[me]=own;if(!snap.metadata?.fromCache)freshP=true;try{lyRender();pxRender();ngHub();rxDraw()}catch(e){}lySettle();resolveNames()},()=>{});
     db.collection("votes").onSnapshot(snap=>{votes={};for(const d of snap.docs)votes[d.id]=d.data();if(!snap.metadata?.fromCache)freshV=true;got.v=1;ready();renderAll();resolveNames()},()=>{});
     db.collection("scores").onSnapshot(snap=>{scores={};for(const d of snap.docs)scores[d.id]=d.data();if(!snap.metadata?.fromCache)freshS=true;got.s=1;
       const mine=scores[me]?.d?.[today]||{};let ch=false;for(const g of["pl","pr","ps","cs","oh","tc","pw","lb","pg","bh","tr","cl","xw","pn","pk","rs","ly","px"])if(mine[g]&&!T.res[g]){T.res[g]=mine[g];ch=true}if(ch)saveT();
