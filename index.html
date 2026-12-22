@@ -1707,6 +1707,12 @@ function pxSvg(v,cls="pxsvg"){let d=[];try{d=JSON.parse(v)}catch(e){}if(!Array.i
   return`<svg class="${cls}" viewBox="0 0 480 360" role="img" aria-label="A teammate's drawing"><rect width="480" height="360" fill="#f4f8fb"/>${paths}</svg>`}
 function pxGallery(k,i){const rows=Object.keys(plays).map(u=>({u,x:pxDrOf(u,k)[i]})).filter(o=>o.x?.v).sort((a,b)=>(a.u===me?-1:b.u===me?1:0)||(a.x.t||0)-(b.x.t||0));
   return rows.length?`<div class="pxgal">${rows.map(o=>`<figure>${pxSvg(o.x.v)}<figcaption>${esc(nm(o.u))}</figcaption></figure>`).join("")}</div>`:`<p class="tempty">No drawings yet.</p>`}
+/* drops points that don't visibly change a line (under 0.7 of a unit on the 480x360 canvas), so drawings take less data */
+function pxThin(p,tol=.7){const n=p.length/2;if(n<3)return p;const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const q=[[0,n-1]];
+  while(q.length){const[a,b]=q.pop();const ax=p[2*a],ay=p[2*a+1],dx=p[2*b]-ax,dy=p[2*b+1]-ay,L=dx*dx+dy*dy;let m=0,at=-1;
+    for(let i=a+1;i<b;i++){const x=p[2*i]-ax,y=p[2*i+1]-ay,t=L?Math.max(0,Math.min(1,(x*dx+y*dy)/L)):0,d=Math.hypot(x-t*dx,y-t*dy);if(d>m){m=d;at=i}}
+    if(m>tol){keep[at]=1;q.push([a,at],[at,b])}}
+  const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[2*i],p[2*i+1]);return o}
 let pxDraw=null,pxTool={c:0,w:1},pxOpen=null;
 function pxRender(){if(!$("#pxTask"))return;$("#pxNo").textContent="#"+numFor(today);
   const P=pxPrompts(today),mine=pxDrOf(me),n=pxDrawn();
@@ -1739,7 +1745,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#pxUndo")){if(pxDraw){pxDraw.strokes.pop();pxPaint()}return}
   if(e.target.closest("#pxClear")){if(pxDraw){pxDraw.strokes=[];pxPaint()}return}
   if(e.target.closest("#pxSendD")){if(!pxDraw||!pxDraw.strokes.length)return teamMsg("#pxMsg","Draw something first.");if(notReady())return teamMsg("#pxMsg","Still connecting to the team. Try again in a moment.");
-    let pts=0;const strokes=pxDraw.strokes.map(s=>{pts+=s.p.length/2;return{c:s.c,w:s.w,p:s.p}});if(pts>6000)return teamMsg("#pxMsg","That drawing is too detailed to send. Try Undo on a few strokes.");
+    let pts=0;const strokes=pxDraw.strokes.map(s=>{const p=pxThin(s.p);pts+=p.length/2;return{c:s.c,w:s.w,p}});if(pts>6000)return teamMsg("#pxMsg","That drawing is too detailed to send. Try Undo on a few strokes.");
     const i=pxOpen;e.target.closest("#pxSendD").disabled=true;pxOpen=null;pxDraw=null;
     const ok=await playSave(d=>{const px=d.px||(d.px={});px.dr={...(px.dr||{}),[i]:{v:JSON.stringify(strokes),t:Date.now()}}});
     if(ok)teamMsg("#pxMsg",pxDrawn()>=PX_N?"All three drawn! Scroll down to see everyone's drawings.":"Sent. Scroll down to see everyone's drawings for that prompt.")}});
@@ -1885,18 +1891,35 @@ async function sbInit(){if(!window.supabase||!window.supabase.createClient)retur
   SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"uptime_auth"}});
   PLAYER=await sbIdentity();
   const cols={notes:new Map(),votes:new Map(),scores:new Map(),plays:new Map()},subs={notes:[],votes:[],scores:[],plays:[]},nameCache={};
-  const emit=c=>{const snap={docs:[...cols[c]].map(([id,data])=>({id,data:()=>data})),metadata:{fromCache:false}};for(const s of subs[c])try{s.cb(snap)}catch(e){console.error(e)}};
-  const sig={};async function load(c){const{data,error}=await SB.from("docs").select("id,data").eq("collection",c);if(error)throw error;const m=new Map(data.map(r=>[r.id,r.data])),g=sj([...m].sort((x,y)=>x[0]<y[0]?-1:1));if(sig[c]===g&&loaded[c])return;sig[c]=g;loaded[c]=1;cols[c]=m;emit(c)}const loaded={};
-  const refreshAll=()=>Promise.all(Object.keys(cols).filter(c=>subs[c].length).map(c=>load(c).catch(()=>{})));
+  const emit=c=>{const snap={docs:[...cols[c]].map(([id,data])=>({id,data:()=>data})),metadata:{fromCache:false}};for(const s of subs[c]){s.got=1;try{s.cb(snap)}catch(e){console.error(e)}}};
+  /* Keeps data use low (Supabase's free plan has a monthly transfer limit): each check downloads only the list of entries with their save times,
+     then just the entries that changed. Entries are kept in localStorage, so reopening the page doesn't download them again. Hidden tabs don't
+     check; they catch up when shown. Live updates still arrive through realtime below. stamp = the save time of each copy we hold. */
+  const CKEY="uptime_docs_cache",stamp={},touched={},CS=Object.keys(cols),ck=(c,id)=>c+"/"+id;let loaded=false,syncing=null,cacheT=0,lastSync=0;
+  {const o=ls.get(CKEY);if(o&&o.v===1&&Array.isArray(o.rows))for(const r of o.rows)if(Array.isArray(r)&&cols[r[0]]&&typeof r[2]==="string"&&r[3]&&typeof r[3]==="object"){cols[r[0]].set(r[1],r[3]);stamp[ck(r[0],r[1])]=r[2]}}
+  const cacheSoon=()=>{clearTimeout(cacheT);cacheT=setTimeout(()=>{const rows=[];for(const c of CS)for(const[id,d]of cols[c]){const t=stamp[ck(c,id)];if(t)rows.push([c,id,t,d])}try{localStorage.setItem(CKEY,JSON.stringify({v:1,rows}))}catch(e){try{localStorage.removeItem(CKEY)}catch(x){}}},1000)};
+  const put=(c,id,data,t)=>{const k=ck(c,id);touched[k]=(touched[k]||0)+1;if(t)stamp[k]=t;else delete stamp[k];const same=cols[c].has(id)&&sj(cols[c].get(id))===sj(data);cols[c].set(id,data);cacheSoon();return!same};
+  const drop=(c,id)=>{const k=ck(c,id);touched[k]=(touched[k]||0)+1;delete stamp[k];cacheSoon();return cols[c].delete(id)};
+  async function syncNow(){const t0={...touched},moved=k=>touched[k]!==t0[k];
+    const{data:list,error}=await SB.from("docs").select("collection,id,updated_at").in("collection",CS);if(error)throw error;
+    const have=new Set(),need={};for(const r of list){const k=ck(r.collection,r.id);have.add(k);if(stamp[k]!==r.updated_at||!cols[r.collection].has(r.id))(need[r.collection]=need[r.collection]||[]).push(r.id)}
+    const got=await Promise.all(Object.entries(need).map(async([c,ids])=>{const{data,error}=await SB.from("docs").select("id,data,updated_at").eq("collection",c).in("id",ids);if(error)throw error;return[c,data]}));
+    const ch=new Set();for(const[c,rows]of got)for(const r of rows)if(!moved(ck(c,r.id))&&put(c,r.id,r.data,r.updated_at))ch.add(c);
+    for(const c of CS)for(const id of[...cols[c].keys()]){const k=ck(c,id);if(!have.has(k)&&!moved(k)){drop(c,id);ch.add(c)}}
+    const first=!loaded;loaded=true;lastSync=Date.now();for(const c of CS)if(subs[c].length&&(first||ch.has(c)))emit(c)}
+  const sync=()=>syncing||(syncing=syncNow().finally(()=>{syncing=null}));
+  const refreshAll=()=>{if(!document.hidden)sync().catch(()=>{})};
   SB.channel("uptime-docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{const row=p.eventType==="DELETE"?p.old:p.new;const c=row&&row.collection;if(!cols[c])return;
-    if(p.eventType==="DELETE"){if(!cols[c].has(row.id))return;cols[c].delete(row.id)}else{if(cols[c].has(row.id)&&sj(cols[c].get(row.id))===sj(row.data))return;cols[c].set(row.id,row.data)}sig[c]=null;emit(c)})
+    if(p.eventType==="DELETE"){if(drop(c,row.id)&&loaded)emit(c);return}
+    if(!row.data||typeof row.data!=="object")return refreshAll();/* too big for a live update: fetch it instead */
+    if(put(c,row.id,row.data,row.updated_at)&&loaded)emit(c)})
     .on("postgres_changes",{event:"*",schema:"public",table:"players"},p=>{const r=p.new;if(r&&r.id){nameCache[r.id]=r.name;resolveNames()}}).subscribe();
-  setInterval(refreshAll,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAll()});
+  setInterval(refreshAll,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastSync>3000)refreshAll()});
   const parse=path=>{const[c,id]=path.split("/");return{c,id}};
-  const db={collection:c=>({onSnapshot(cb,err){subs[c].push({cb});load(c).catch(e=>{if(err)err(e)});return()=>{subs[c]=subs[c].filter(s=>s.cb!==cb)}}}),
+  const db={collection:c=>({onSnapshot(cb,err){const o={cb};subs[c].push(o);sync().then(()=>{if(!o.got)emit(c)}).catch(e=>{if(err)err(e)});return()=>{subs[c]=subs[c].filter(s=>s.cb!==cb)}}}),
     doc:path=>{const{c,id}=parse(path);return{
-      async set(data){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("save_doc",{p_id:PLAYER.id,p_token:PLAYER.token||null,p_collection:c,p_data:data});if(error)throw error;cols[c].set(id,data);sig[c]=null;emit(c)},
-      async delete(){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("delete_doc",{p_id:PLAYER.id,p_token:PLAYER.token||null,p_collection:c});if(error)throw error;cols[c].delete(id);sig[c]=null;emit(c)}}}};
+      async set(data){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("save_doc",{p_id:PLAYER.id,p_token:PLAYER.token||null,p_collection:c,p_data:data});if(error)throw error;put(c,id,data);emit(c)},
+      async delete(){if(id!==PLAYER.id)throw new Error("Not yours");const{error}=await SB.rpc("delete_doc",{p_id:PLAYER.id,p_token:PLAYER.token||null,p_collection:c});if(error)throw error;drop(c,id);emit(c)}}}};
   const user={id:async()=>PLAYER.id,me:async()=>({id:PLAYER.id,name:PLAYER.name}),
     async profiles(ids){const need=ids.filter(i=>!(i in nameCache));if(need.length){const{data}=await SB.from("players").select("id,name").in("id",need);for(const r of data||[])nameCache[r.id]=r.name}
       const o={};for(const i of ids)o[i]={name:nameCache[i]||""};return o}};
