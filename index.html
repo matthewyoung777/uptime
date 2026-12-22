@@ -137,7 +137,7 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
   <h3 class="sech">Daily Challenge</h3><p class="lede">Finish any 6 of these 9 games for a +60 XP bonus. Extra games still earn their own XP.</p>
   <div class="shiftbar" id="shiftbar" style="margin-top:14px"></div>
   <div class="games" id="games"></div>
-  <h3 class="sech">Team games</h3><p class="lede">Played with your teammates' clues, notes and drawings. They earn XP but don't count toward the Daily Challenge.</p>
+  <h3 class="sech">Team games</h3><p class="lede">Played with your teammates' notes and drawings. They earn XP but don't count toward the Daily Challenge.</p>
   <div class="games" id="tgames"></div>
   <div class="nwh"><h3>New games</h3><span class="pill nw" style="border-color:var(--pu);color:var(--pu)">testing</span></div><p class="lede" style="margin-top:4px">These are in testing. They earn XP but don't count toward the Daily Challenge yet.</p>
   <div class="games" id="ngames"></div>
@@ -993,6 +993,8 @@ function sdOf(u){const d={...(scores[u]?.d||{})};if(u===me)d[today]={...(d[today
 const CH=["pr","cs","oh","tc","pw","bh","tr","pk","xw"],CH_N=6;
 const chCount=s=>CH.filter(g=>s[g]).length;
 const fullDay=(s,k,rw)=>k>="2026-12-21"?chCount(s)>=CH_N:!!(rw&&(s.pl||(s.pr&&(s.ps||noPS(k))))&&s.cs&&s.oh&&s.tc&&(s.pw||!isNew(k))&&(k<"2026-12-18"||(s.bh&&s.tr&&s.pk)));
+/* Latency is switched off on this site (Dec 22, 2026) until it is fixed. Set to true to bring it back; saved clues, results and XP are untouched. */
+const LATENCY=false;
 const SHIFT_TEAM=true,FULL_BONUS=k=>k<"2026-12-21"?20:60;
 const NEW_TODAY=k=>today==="2026-12-21"&&["cl","ly","px"].includes(k);
 const XP_CUT="2026-12-18",XP_OLDT=[0,150,360,660,1050,1560,2220,3000,3960,5100,6450];
@@ -1019,7 +1021,7 @@ const BADGES=[["Hello, world","Finish your first game",s=>s.xp>0],["Challenge ac
 let my=stats(me),P=perks(0);
 
 /* ---------- nav ---------- */
-const HN={pr:"raid-array",cs:"cable-sort",oh:"overheat",tc:"tab-complete",pw:"password-policy",debug:"ransomware",bh:"bug-hunt",tr:"traceroute",cl:"changelog",pk:"packet-path",ly:"latency",px:"render-farm",board:"board",career:"career"},HV=Object.fromEntries(Object.entries(HN).map(([k,v])=>[v,k]));
+const HN={pr:"raid-array",cs:"cable-sort",oh:"overheat",tc:"tab-complete",pw:"password-policy",debug:"ransomware",bh:"bug-hunt",tr:"traceroute",cl:"changelog",pk:"packet-path",ly:"latency",px:"render-farm",board:"board",career:"career"},HV=Object.fromEntries(Object.entries(HN).map(([k,v])=>[v,k]));if(!LATENCY)delete HV.latency;
 let navPushed=false;
 function setHash(v){const h=HN[v]||"",cur=location.hash.slice(1);if(h===cur)return;try{if(!h){if(navPushed){navPushed=false;history.back()}else history.replaceState(null,"",location.pathname+location.search);return}if(cur&&navPushed){location.replace("#"+h);return}location.hash=h;navPushed=true}catch(e){}}
 addEventListener("hashchange",()=>{const v=HV[location.hash.slice(1)]||"shift";if(!location.hash)navPushed=false;if(v!==view)show(v,true)});
@@ -1705,13 +1707,13 @@ async function pastScore(k,g,o){const d=prune({...(scores[me]?.d||{})}),x0=xpOf(
   renderAll();return xpOf(g,o)-x0}
 /* Guesses on my clue that came in after my last visit on the previous shift day still pay. That day's guesses are on the clue from the shift before it. */
 let lySettling=false;
-async function lySettle(){if(lySettling||playBusy||(db&&!(freshP&&freshS)))return;const G=prevShift(today),C=prevShift(G);if(G<"2026-12-21")return;let rx=0;
+async function lySettle(){if(!LATENCY||lySettling||playBusy||(db&&!(freshP&&freshS)))return;const G=prevShift(today),C=prevShift(G);if(G<"2026-12-21")return;let rx=0;
   for(const w of Object.keys(plays)){if(w===me)continue;const g=pday(w,G).ly?.g?.[me];if(g)rx+=lyPts(g.v,lySec(me,C).t)}
   const cur=scores[me]?.d?.[G]?.ly;if(rx<=(cur?.rx||0))return;lySettling=true;
   try{const x=await pastScore(G,"ly",{...(cur||{sent:false,n:0,of:0,all:false,pts:0}),rx});if(x>0)toast(`+${x} XP`,`Teammates guessed your Latency clue on ${wkName(G)} after you left`)}finally{lySettling=false}}
 function lySync(){if(playBusy)return;const r=lyResult();if(!r.sent&&!r.n&&!r.rx)return;const cur=T.res.ly;if(cur&&["sent","n","of","all","pts","rx"].every(k=>cur[k]===r[k]))return;
   if(!cur)return record("ly",r);T.res.ly=r;saveT();pushScores();renderXP?.();renderHub?.()}
-function lyRender(){if(!$("#lyMine"))return;const sec=lySec(me),mine=pday(me).ly||{},p=lyPrev(),pName=wkName(p);$("#lyNo").textContent="#"+numFor(today);
+function lyRender(){if(!LATENCY||!$("#lyMine"))return;const sec=lySec(me),mine=pday(me).ly||{},p=lyPrev(),pName=wkName(p);$("#lyNo").textContent="#"+numFor(today);
   /* last shift's clue results (guesses arrive today) */
   let last="";const lc=lyClueOn(me,p);
   if(lc){const ps=lySec(me,p),pins=[];let tot=0;for(const w of Object.keys(plays)){if(w===me)continue;const g=pday(w).ly?.g?.[me];if(g){const pt=lyPts(g.v,ps.t);tot+=pt;pins.push({v:g.v,lab:ini(w),title:`${nm(w)}: ${pt} pts`})}}
@@ -1862,14 +1864,14 @@ document.addEventListener("submit",async e=>{const f=e.target.closest(".rxf");if
 function gameStatus(){const r=sdOf(me)[today]||{},n=!!notes[me]?.d?.[today]?.w?.length,pl=T.pl,cs=T.cs;
   return{pr:r.pr?`${r.pr.n}/3 drives · ${r.pr.g} guesses`:T.pr?.rows.length?`In progress · ${T.pr.rows.length}/${RMAX}`:"",ps:r.ps?`${r.ps.n}/3 packets · ${r.ps.g} guesses`:T.ps?.rows.length?`In progress · ${T.ps.rows.length}/${SMAX}`:"",
     cs:r.cs?(r.cs.ok?(r.cs.m?`Sorted · ${r.cs.m} miss${r.cs.m>1?"es":""}`:"Clean patch"):"Outage"):cs&&cs.hist.length?`In progress · ${cs.found.length}/4`:"",
-    oh:r.oh?`${r.oh.s.toLocaleString()} pts`:"",tc:r.tc?`${r.tc.s.toLocaleString()} pts · ${r.tc.w} words`:"",pw:r.pw?`${r.pw.n}/5 cracked · ${r.pw.pts??0} pts`:T.pw?.v===2&&T.pw.start?`In progress · ${Math.min(T.pw.lv,4)+1}/5`:"",db:n?(mustVote(me,today)?"Note sent · vote left":votes[me]?.d?.[roundAt(today)]?"Note sent · voted":"Note sent"):(voteRound()&&votes[me]?.d?.[voteRound()]?"Voted · note left":""),...(({bh,tr,pk,cl,ly,px})=>({bh,tr,pk,cl,ly,px}))(ngStatus()),done:{pr:!!r.pr,cs:!!r.cs,oh:!!r.oh,tc:!!r.tc,pw:!!r.pw,bh:!!r.bh,tr:!!r.tr,pk:!!r.pk,cl:!!r.xw,...(SHIFT_TEAM?{ly:!!(r.ly?.sent&&r.ly?.all),px:pxDone(r.px,today)}:{}),db:rwDone(me,today)}}}
+    oh:r.oh?`${r.oh.s.toLocaleString()} pts`:"",tc:r.tc?`${r.tc.s.toLocaleString()} pts · ${r.tc.w} words`:"",pw:r.pw?`${r.pw.n}/5 cracked · ${r.pw.pts??0} pts`:T.pw?.v===2&&T.pw.start?`In progress · ${Math.min(T.pw.lv,4)+1}/5`:"",db:n?(mustVote(me,today)?"Note sent · vote left":votes[me]?.d?.[roundAt(today)]?"Note sent · voted":"Note sent"):(voteRound()&&votes[me]?.d?.[voteRound()]?"Voted · note left":""),...(({bh,tr,pk,cl,ly,px})=>({bh,tr,pk,cl,ly,px}))(ngStatus()),done:{pr:!!r.pr,cs:!!r.cs,oh:!!r.oh,tc:!!r.tc,pw:!!r.pw,bh:!!r.bh,tr:!!r.tr,pk:!!r.pk,cl:!!r.xw,...(LATENCY?{ly:!!(r.ly?.sent&&r.ly?.all)}:{}),...(SHIFT_TEAM?{px:pxDone(r.px,today)}:{}),db:rwDone(me,today)}}}
 function renderHub(){const s=gameStatus();renderTeam();renderGameBoards();
   const off=offDay(today);document.body.classList.toggle("offday",off);$("#offShift").hidden=!off;
   if(off){const n=nextShift(today),r=roundAt(n);$("#offShift").innerHTML=`<i aria-hidden="true"></i><div><b>Off shift for the weekend</b><span>Uptime is paused on Saturdays and Sundays, and weekends don't break your streak. The next shift is ${esc(nice(n))}.${r?` That's when the team votes on ${esc(wkName(r))}'s Ransomware notes.`:""} The Board and your Career are still open.</span></div>`;
     if(!["shift","board","career"].includes(view))setTimeout(()=>show("shift"),0)}
   $("#shiftH").textContent=off?`Weekend · ${nice(today)}`:`Shift #${numFor(today)} · ${nice(today)}`;
   const G4=[["pr","RAID Array","Three drives failed. Solve three words at once in 10 guesses.","~3 min"],["cs","Cable Sort","Sort 16 cables into 4 groups before the breakers trip.","~4 min"],["oh","Overheat","Type fast to cool servers before overheated ones cook the room.","~2 min"],["tc","Tab Complete","60 seconds to complete as many word fragments as you can.","~1 min"],["pw","Password Policy","Crack five passwords hidden behind their double meanings, from tricky to brutal.","~4 min"],["bh","Bug Hunt","Minesweeper in a buggy source file. Clear every safe line without crashing three times.","~3 min"],["tr","Traceroute","Route one word to another, changing one letter per hop, in as few hops as you can.","~2 min"],["pk","Packet Path","Rotate cable tiles until every rack links back to the core switch.","~3 min"],["cl","Changelog","An 11×11 crossword, with a commit-message clue hidden in it. Worth up to 100 XP.","~8 min"]];
-  const GT=[...(SHIFT_TEAM?[["ly","Latency","Write today's clue for your secret spot on a scale, and guess your teammates' clues from the last shift. Done when both are finished.","~3 min"],["px","Render Farm","Draw the team's three daily prompts, then see how everyone else drew them.","~5 min"]]:[]),["debug","Ransomware","Answer the daily prompt with a ransom note made of cut-out words, and vote on the last shift's notes.","~3 min"]];
+  const GT=[...(LATENCY?[["ly","Latency","Write today's clue for your secret spot on a scale, and guess your teammates' clues from the last shift. Done when both are finished.","~3 min"]]:[]),...(SHIFT_TEAM?[["px","Render Farm","Draw the team's three daily prompts, then see how everyone else drew them.","~5 min"]]:[]),["debug","Ransomware","Answer the daily prompt with a ransom note made of cut-out words, and vote on the last shift's notes.","~3 min"]];
   const c=chCount(sdOf(me)[today]||{}),full=c>=CH_N,cards=(L,solo)=>L.map(([k,n,d,t])=>{const key=k==="debug"?"db":k,st=s[key],done=s.done[key],nw=NEW_TODAY(k),extra=solo&&full;return `<button class="gc ${done?"dn":""}" data-v="${k}"><div class="top"><span class="k">${t}</span><span class="pill ${done?"d":nw&&!extra?"nw":""}">${done?"✓ Done":extra?"Extra XP":nw?"New":"To do"}</span></div><h3>${n}</h3><p>${d}</p><span class="st ${done?"d":st?"t":""}">${esc(st||"Play now →")}</span></button>`}).join("");
   $("#games").innerHTML=cards(G4,true);$("#tgames").innerHTML=cards(GT,false);
   $("#shiftbar").innerHTML=`<span class="lights">${[...Array(CH_N)].map((_,i)=>`<i class="${i<c?"on":""}"></i>`).join("")}</span><span>${full?`<b>Daily Challenge complete.</b> +${FULL_BONUS(today)} XP bonus earned.`:`${c} of ${CH_N} done. Finish ${CH_N-c} more for a <b>+${FULL_BONUS(today)} XP</b> bonus.`}</span><span style="margin-left:auto;color:var(--mute)">Today: <b style="color:var(--gr)">+${my.xpT} XP</b></span>`;
@@ -1890,7 +1892,7 @@ function renderGameBoards(){for(const k of Object.keys(GRES)){const el=$("#gb-"+
   rows.sort((a,b)=>{for(let i=0;i<a.k.length;i++){if(b.k[i]!==a.k[i])return b.k[i]-a.k[i]}return 0});
   const mine=!!(sdOf(me)[today]||{})[k];
   el.innerHTML=`<h3>Today's ${GNAME[k]} scores</h3>`+(rows.length?`<ol>${rows.map((x,i)=>`<li class="${x.u===me?"me":""}"><span class="rk">${String(i+1).padStart(2,"0")}</span><span class="nm2">${esc(nm(x.u))}</span><span class="sc2 ${x.ok?"ok":"bad"}">${esc(x.t)}</span></li>`).join("")}</ol>`:`<p class="wait">No one has finished it yet today.${mine?"":" Be the first."}</p>`)}}
-function renderTeam(){const G6=[["pr","RAID"],["cs","Cable Sort"],["oh","Overheat"],["tc","Tab Complete"],["pw","Password"],["bh","Bug Hunt"],["tr","Traceroute"],["pk","Packet Path"],["xw","Changelog"],...(SHIFT_TEAM?[["ly","Latency"],["px","Render Farm"]]:[]),["db","Ransomware"]];
+function renderTeam(){const G6=[["pr","RAID"],["cs","Cable Sort"],["oh","Overheat"],["tc","Tab Complete"],["pw","Password"],["bh","Bug Hunt"],["tr","Traceroute"],["pk","Packet Path"],["xw","Changelog"],...(LATENCY?[["ly","Latency"]]:[]),...(SHIFT_TEAM?[["px","Render Farm"]]:[]),["db","Ransomware"]];
   const rows=players().map(u=>{const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length,st=stats(u);
     const g=G6.map(([k,l])=>{const o=k==="db"?(rwDone(u,today)?{ok:true}:null):k==="ly"?(r.ly?.sent&&r.ly?.all?r.ly:null):k==="px"?(pxDone(r.px,today)?r.px:null):r[k];const ok=!o?null:k==="pr"||k==="cs"||k==="pw"||k==="bh"||k==="tr"?!!o.ok||(k==="pw"&&o.n>0):true;
       const tip=!o?(k==="db"&&n?"Note sent, still needs to vote":"Not played yet"):k==="pr"?`${o.n}/3 drives in ${o.g} guesses`:k==="cs"?(o.ok?(o.m?`${o.m} wrong`:"Clean patch"):"Outage"):k==="oh"?`${(o.s||0).toLocaleString()} pts`:k==="tc"?`${(o.s||0).toLocaleString()} pts`:k==="pw"?`${o.n}/5 cracked`:k==="bh"?(o.ok?`Shipped with ${o.h} crash${o.h===1?"":"es"}`:`Build failed at ${o.c}%`):k==="tr"?(o.ok?`${o.hops} hops (best ${o.par})`:"Timed out"):k==="pk"?`Network up in ${o.mv} turns`:k==="xw"?CL_TIER[clTier(o)]:k==="ly"?`Signal sent · ${o.pts||0} pts guessing`:k==="px"?`${o.d??0}/3 prompts drawn`:"Note sent and voted";
@@ -1902,7 +1904,7 @@ function players(){return[...new Set([...Object.keys(scores),...Object.keys(note
 function renderBoard(){
   const rows=players().map(u=>{const r=sdOf(u)[today]||{},st=stats(u);return{u,r,n:!!notes[u]?.d?.[today]?.w?.length,st,sx:shiftXp(u)}}).filter(o=>Object.keys(o.r).length||o.n).sort((a,b)=>b.sx-a.sx);
   /* one column per game in the shift; Shift XP comes right after the name so it shows before any sideways scrolling */
-  const C=[["pr","RAID",o=>`${o.n}/3 · ${o.g}g`,o=>o.ok],["cs","Cable Sort",0,o=>o.ok],["oh","Overheat"],["tc","Tab Complete"],["pw","Password",o=>`${o.n}/5${o.pts!=null?` · ${o.pts}`:""}`,o=>o.ok],["bh","Bug Hunt",0,o=>o.ok],["tr","Traceroute",0,o=>o.ok],["pk","Packet Path"],["xw","Changelog",0,o=>o.ok],...(SHIFT_TEAM?[["ly","Latency",o=>o.sent&&o.all?`${o.pts||0} pts`:"Started",o=>o.sent&&o.all?1:null],["px","Render Farm",o=>`${o.d??0}/3`,o=>pxDone(o,today)?1:null]]:[])];
+  const C=[["pr","RAID",o=>`${o.n}/3 · ${o.g}g`,o=>o.ok],["cs","Cable Sort",0,o=>o.ok],["oh","Overheat"],["tc","Tab Complete"],["pw","Password",o=>`${o.n}/5${o.pts!=null?` · ${o.pts}`:""}`,o=>o.ok],["bh","Bug Hunt",0,o=>o.ok],["tr","Traceroute",0,o=>o.ok],["pk","Packet Path"],["xw","Changelog",0,o=>o.ok],...(LATENCY?[["ly","Latency",o=>o.sent&&o.all?`${o.pts||0} pts`:"Started",o=>o.sent&&o.all?1:null]]:[]),...(SHIFT_TEAM?[["px","Render Farm",o=>`${o.d??0}/3`,o=>pxDone(o,today)?1:null]]:[])];
   const cell=(o,k,t,ok)=>{if(!o)return`<td class="dim">–</td>`;const v=ok?ok(o):null;return`<td class="${v==null?"":v?"gd":"bd"}">${esc((t||GSHORT[k])(o))}</td>`};
   $("#todayB").innerHTML=rows.length?`<table class="tbl"><thead><tr><th>#</th><th>Engineer</th><th class="r">Shift XP</th>${C.map(c=>`<th>${c[1]}</th>`).join("")}<th>Ransomware</th></tr></thead><tbody>${rows.map((o,i)=>`<tr class="${o.u===me?"me":""}"><td class="rank">${String(i+1).padStart(2,"0")}</td><td>${esc(nm(o.u))}</td><td class="r">${o.sx}</td>${C.map(([k,,t,ok])=>cell(o.r[k],k,t,ok)).join("")}<td class="${o.n?(rwDone(o.u,today)?"gd":""):"dim"}">${o.n?(rwDone(o.u,today)?"Done":"Vote left"):"–"}</td></tr>`).join("")}</tbody></table>`:`<div class="blank">No one has played today yet. Be the first on shift.</div>`;
   const all=players().map(u=>({u,...stats(u)})).filter(o=>o.xp>0).sort((a,b)=>b.xp-a.xp);
