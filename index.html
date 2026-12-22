@@ -680,6 +680,7 @@ html.no-team [data-v=ly],html.no-team [data-v=px],html.no-team #v-ly,html.no-tea
 .lyf{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .lyf input[type=text]{flex:1 1 220px;min-height:46px;background:#06111c;border:1.5px solid #2e5072;border-radius:10px;color:var(--ink);font:600 17px Rubik,sans-serif;padding:0 12px;outline:none}
 .lyf input[type=text]:focus{border-color:var(--cy)}
+.lydone{margin:22px 0 10px;font-size:15px;color:var(--mute)}
 .lyr{width:100%;margin:14px 0 4px;accent-color:var(--yl);height:28px}
 .lyres{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
 .lyres b{color:var(--ink)}.lyres .pt{color:var(--gr);font-weight:700}
@@ -1686,6 +1687,7 @@ const lyPrev=()=>prevShift(today);
 /* my guess (made today) on u's clue from the previous shift day */
 const lyGuessOf=(w,u)=>pday(w).ly?.g?.[u];
 const lyXp=o=>!o?0:Math.min(40,(o.sent?6:0)+2*(o.pts||0)+Math.min(10,o.rx||0));
+let lyShow=null,lyTap=0;
 const lyTodo=()=>{const p=lyPrev();return Object.keys(plays).filter(u=>u!==me&&lyClueOn(u,p))};
 let lySlide={};
 function lyBar(sec,opts={}){const {s,t}=sec;let z="";
@@ -1720,11 +1722,15 @@ function lyRender(){if(!$("#lyMine"))return;const sec=lySec(me),mine=pday(me).ly
   const todo=lyTodo().sort((a,b)=>(!!lyGuessOf(me,a))-(!!lyGuessOf(me,b))||(pday(a,p).ly.t||0)-(pday(b,p).ly.t||0));
   const open=todo.filter(u=>!lyGuessOf(me,u)).length;
   $("#lyInH").textContent=`Signals from ${pName}`;
-  $("#lyCount").textContent=todo.length?(open?`${open} left to guess`:"all guessed"):"";
-  $("#lyIn").innerHTML=todo.length?todo.map(u=>{const s2=lySec(u,p),g=lyGuessOf(me,u),c=esc(lyClueOn(u,p));
+  $("#lyCount").textContent=todo.length?(open?`${todo.length-open} of ${todo.length} guessed`:"all guessed"):"";
+  /* one clue at a time: the clue to guess, or the result of the guess just locked in (lyShow) until Next is pressed. Earlier results stay below. */
+  const cur=lyShow&&todo.includes(lyShow)&&lyGuessOf(me,lyShow)&&open?lyShow:todo.find(u=>!lyGuessOf(me,u)),
+    done=todo.filter(u=>u!==cur&&lyGuessOf(me,u)).sort((a,b)=>(lyGuessOf(me,b).t||0)-(lyGuessOf(me,a).t||0));
+  const card=u=>{const s2=lySec(u,p),g=lyGuessOf(me,u),c=esc(lyClueOn(u,p));
     if(!g){const v=lySlide[u]??50;return`<div class="pxch" data-lyu="${esc(u)}"><div class="lyclue"><small>From ${esc(nm(u))}</small>"${c}"</div>${lyBar(s2,{needle:v})}<input type="range" class="lyr" min="0" max="100" value="${v}" data-lyr="${esc(u)}" aria-label="Your guess for ${esc(nm(u))}'s clue"><div class="lyf"><button class="btn go" data-lyg="${esc(u)}">Lock in guess</button></div></div>`}
     const pt=lyPts(g.v,s2.t),pins=[{v:g.v,lab:"You",me:true}];for(const w of Object.keys(plays)){if(w===me||w===u)continue;const og=pday(w).ly?.g?.[u];if(og)pins.push({v:og.v,lab:ini(w),title:nm(w)})}
-    return`<div class="pxch"><div class="lyclue"><small>From ${esc(nm(u))}</small>"${c}"</div>${lyBar(s2,{show:true,pins})}<div class="lyres"><span>You guessed <b>${g.v}</b>, the target was <b>${s2.t}</b></span>${pt?`<span class="pt">+${pt} pt${pt>1?"s":""}</span>`:`<span style="color:var(--acc);font-weight:700">Missed</span>`}</div></div>`}).join(""):`<p class="tempty">Nobody else sent a signal on ${esc(pName)}, so there's nothing to guess today.</p>`;
+    return`<div class="pxch"><div class="lyclue"><small>From ${esc(nm(u))}</small>"${c}"</div>${lyBar(s2,{show:true,pins})}<div class="lyres"><span>You guessed <b>${g.v}</b>, the target was <b>${s2.t}</b></span>${pt?`<span class="pt">+${pt} pt${pt>1?"s":""}</span>`:`<span style="color:var(--acc);font-weight:700">Missed</span>`}</div>${u===cur?`<div class="lyf"><button class="btn go" data-lynext>Next clue →</button><span class="tip" style="margin:0">or press Enter</span></div>`:""}</div>`};
+  $("#lyIn").innerHTML=todo.length?(cur?card(cur):"")+(done.length?(cur?`<h4 class="lydone">Your guesses so far</h4>`:"")+done.map(card).join(""):""):`<p class="tempty">Nobody else sent a signal on ${esc(pName)}, so there's nothing to guess today.</p>`;
   lySync()}
 document.addEventListener("submit",async e=>{if(e.target.id!=="lyForm")return;e.preventDefault();if(e.target.dataset.k!==me+"|"+today){lyRender();return teamMsg("#lyMsg","A new signal just loaded. Check the scale and write your clue again.")}const v=$("#lyClueIn").value.trim().replace(/\s+/g," ");
   if(!v)return teamMsg("#lyMsg","Write a clue first.");if(notReady())return teamMsg("#lyMsg","Still connecting to the team. Try again in a moment.");
@@ -1732,8 +1738,15 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="lyForm")return;e.
   $("#lySend").disabled=true;
   if(!await playSave(d=>{d.ly={...(d.ly||{}),c:v.slice(0,40),t:Date.now(),k:me}})){const i=$("#lyClueIn"),b=$("#lySend");if(b)b.disabled=false;if(i&&!i.value)i.value=v;teamMsg("#lyMsg","Your clue didn't send. Check your connection and try again.")}});
 document.addEventListener("input",e=>{const r=e.target.closest("[data-lyr]");if(!r)return;const u=r.dataset.lyr;lySlide[u]=+r.value;const card=r.closest("[data-lyu]"),n=card&&card.querySelector(".lyn");if(n)n.style.left=r.value+"%"});
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-lyg]");if(!b)return;const u=b.dataset.lyg;if(notReady())return teamMsg("#lyMsg","Still connecting to the team. Try again in a moment.");
-  if(lyGuessOf(me,u))return;const v=lySlide[u]??50;b.disabled=true;
+/* Enter locks in the guess from the slider, and moves on from an answer */
+document.addEventListener("keydown",e=>{if(view!=="ly"||e.key!=="Enter"||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+  const b=e.target.matches?.(".lyr")?e.target.closest("[data-lyu]")?.querySelector("[data-lyg]"):e.target.closest?.("input,textarea,button,a,select")?null:$("#lyIn [data-lynext]");if(b){e.preventDefault();b.click()}});
+document.addEventListener("click",async e=>{const nx=e.target.closest("[data-lynext]"),b=e.target.closest("[data-lyg]");if(!b&&!nx)return;
+  /* the buttons swap in the same spot, so a double click must not skip a result or lock the next guess */
+  if(Date.now()-lyTap<500)return;lyTap=Date.now();
+  if(nx){lyShow=null;lyRender();$("#lyIn .lyr")?.focus({preventScroll:true});return}
+  const u=b.dataset.lyg;if(notReady())return teamMsg("#lyMsg","Still connecting to the team. Try again in a moment.");
+  if(lyGuessOf(me,u))return;const v=lySlide[u]??50;b.disabled=true;lyShow=u;
   if(!await playSave(d=>{const ly=d.ly||(d.ly={});ly.g={...(ly.g||{}),[u]:{v,t:Date.now()}}}))teamMsg("#lyMsg","Your guess didn't save. Check your connection and try again.")});
 
 /* ===== Render Farm (result key px): three shared drawing prompts a day. Everyone draws each one; a prompt's gallery unlocks once you've drawn it.
