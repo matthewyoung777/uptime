@@ -1910,7 +1910,7 @@ $("#resetBox").addEventListener("click",async e=>{
   $("#resetUI").innerHTML='<button class="btn" id="resetAsk" style="border-color:var(--acc);color:var(--acc)">Reset my progress</button>';renderAll();
   toast(failed?"Reset partly failed":"Progress reset",failed?"Some saved data couldn't be deleted. Try again.":"Your past results are gone. Today's games stay counted.")});
 async function resolveNames(){if(!user)return;const ids=players().filter(i=>i!==me);if(!ids.length)return;
-  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps?.[id]?.name||"";if(n&&names[id]!==n){names[id]=n;ch=true}}if(ch){renderPost();rxDraw();renderBoard();renderTeam();renderGameBoards()}}catch(e){}}
+  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps?.[id]?.name||"";if(n&&names[id]!==n){names[id]=n;ch=true}}if(ch){renderPost();rxDraw();renderBoard();renderTeam();renderGameBoards();lyRender();pxRender()}}catch(e){}}
 
 /* ---------- Supabase backend (replaces Claude's db/user) ---------- */
 const SB_URL="https://wivnbhsowhojhtsoybnc.supabase.co";
