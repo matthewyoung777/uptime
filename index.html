@@ -2061,6 +2061,22 @@ $("#renameBtn").addEventListener("click",sbRename);
 /* new games unlock on GitHub at 8:00 AM Pacific, Dec 18 */
 function ngWait(){return Date.now()<1797609600000}
 function ngGate(){const w=ngWait();document.body.classList.toggle("ngwait",w);if(!w&&ngGate.t){clearInterval(ngGate.t);ngGate.t=0}}
+/* ---------- auto-update: a tab left open keeps running old code (and can end up on different daily puzzles), so reload when a newer page is on the site.
+   The server's Last-Modified date is compared with the one this page was loaded with (document.lastModified). It reloads on Shift, Board or Career, or in a game
+   left alone for 10 minutes, and never mid-round, mid-drawing, mid-typing, mid-save or while a sign-in box is open. Each new version is tried once per tab, so it can't loop. ---------- */
+const UP={cur:Date.parse(document.lastModified),next:0,last:0,act:Date.now(),KEY:"uptime_update_tried"};
+async function upCheck(){if(UP.next||Date.now()-UP.last<60000)return;UP.last=Date.now();
+  try{const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"});if(!r.ok)return;const t=Date.parse(r.headers.get("last-modified")||"");
+    if(t>UP.cur+999&&+(sessionStorage.getItem(UP.KEY)||0)<t){UP.next=t;upTry()}}catch(e){}}
+function upSafe(){const idle=Date.now()-UP.act,a=document.activeElement;
+  if(G||TC||pxDraw||playBusy||playPend||!$("#nameModal").hidden||!$("#authModal").hidden)return false;
+  if(Object.values(rxDraft).some(x=>x&&x.trim())||[...$$("input:not([type=range]),textarea")].some(i=>i.offsetParent&&(i.value||(i===a&&idle<600000))))return false;
+  return idle>(["shift","board","career"].includes(view)?3000:600000)}
+function upTry(){if(!UP.next||!upSafe())return;try{sessionStorage.setItem(UP.KEY,UP.next);if(sessionStorage.getItem(UP.KEY)!==String(UP.next))return;sessionStorage.setItem(UP.KEY+"_msg","1")}catch(e){return}UP.next=0;location.reload()}
+for(const ev of["pointerdown","keydown","wheel","touchstart"])addEventListener(ev,()=>{UP.act=Date.now()},{passive:true,capture:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){upTry();upCheck()}});
+setInterval(upCheck,600000);setInterval(upTry,2000);
+try{if(sessionStorage.getItem(UP.KEY+"_msg")){sessionStorage.removeItem(UP.KEY+"_msg");toast("Uptime was updated","You're on the latest version.")}}catch(e){}
 ngGate();if(ngWait())ngGate.t=setInterval(ngGate,15000);
 /* ---------- boot ---------- */
 loadT();loadDraft();renderAll();
