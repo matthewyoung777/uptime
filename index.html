@@ -147,6 +147,8 @@ body.ingame #status,body.ingame #xps,body.ingame #meChip{display:none!important}
 .gb li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .gb li.me{border-color:#3cff8f66;background:#3cff8f0d}.gb .rk{font:700 14px 'Share Tech Mono',monospace;color:var(--mute)}
 .gb .nm2{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gb .sc2{font:700 15px 'Share Tech Mono',monospace;white-space:nowrap}.gb .sc2.bad{color:#ff9aa8}.gb .sc2.ok{color:var(--gr)}
+.gb li.trx{cursor:pointer}.gb li.trx:hover{border-color:var(--cy)}.gb .trxb{border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:4px 0;text-align:left;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gb .trxb::after{content:"▸";color:var(--cy);margin-left:8px;display:inline-block}.gb .trxb[aria-expanded=true]::after{transform:rotate(90deg)}
+.trpath{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;border-top:1px dashed var(--line);padding-top:8px;font:700 16px 'Share Tech Mono',monospace;text-transform:uppercase}.trpath i{color:var(--mute);font-style:normal}.trpath em{font-style:normal;color:var(--cy)}.trpath small{font:400 13px Rubik,sans-serif;color:var(--mute);text-transform:none;flex-basis:100%}
 .gb .wait{color:var(--mute);font-size:14px}
 .team{display:grid;gap:8px;margin:12px 0 0}
 .tm{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(0,3fr) 64px 80px;gap:14px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
@@ -1890,11 +1892,19 @@ const GRES={pr:o=>({t:`${o.n}/3 · ${o.g} guesses`,ok:!!o.ok,k:[o.n,-o.g]}),cs:o
   pk:o=>({t:`${fmtS(o.t||0)} · ${o.mv} turns`,ok:true,k:[-(o.t||0),-(o.mv||0)]}),ly:o=>({t:`${o.pts||0} pts guessing · ${o.rx||0} from their clue`,ok:true,k:[(o.pts||0)+(o.rx||0),o.n||0]}),px:o=>({t:`${o.d??0}/3 drawn`,ok:true,k:[o.d||0,o.n||0]})};
 const GSHORT={pr:o=>`${o.n}/3 · ${o.g}g`,cs:o=>o.ok?(o.m?`${o.m} miss`:"Clean"):"Outage",oh:o=>(o.s||0).toLocaleString(),tc:o=>(o.s||0).toLocaleString(),pw:o=>`${o.n}/5`,bh:o=>o.ok?`${o.pts}`:"Failed",tr:o=>o.ok?`${o.hops} hops`:"Timeout",pk:o=>`${o.mv} turns`,xw:o=>["Gave up","Revealed","Checked","Clean"][clTier(o)],ly:o=>`${o.pts||0} pts`,px:o=>`${o.d??0}/3`};
 const GNAME={pr:"RAID Array",cs:"Cable Sort",oh:"Overheat",tc:"Tab Complete",pw:"Password Policy",...NG_NAME};
+/* Traceroute scores: once you've finished today's puzzle, a player's row opens to show the path they took (saved as r in their result) */
+const trShown=new Set();
+function trPath(o){const[a,z]=trPuz(today),w=String(o.r||"").split(" ").filter(x=>/^[a-z]{4}$/.test(x)).slice(0,TTL);
+  if(!w.length)return`<div class="trpath"><small>No path was saved for this one.</small></div>`;
+  const other=!oneOff(w[0],a)||(o.ok&&w[w.length-1]!==z),all=other?w:[a,...w];
+  return`<div class="trpath">${other?`<small>Their page was out of date, so they had a different puzzle. Their hops:</small>`:""}${all.map((x,i)=>`<span>${trWord(x,i?all[i-1]:"")}</span>`).join("<i>→</i>")}${!other&&!o.ok?`<small>Never reached ${z.toUpperCase()}.</small>`:""}</div>`}
+$("#gb-tr").addEventListener("click",e=>{const li=e.target.closest("li[data-tru]");if(!li||e.target.closest(".trpath"))return;const id=li.dataset.tru+"|"+today;trShown.has(id)?trShown.delete(id):trShown.add(id);renderGameBoards();[...$$("#gb-tr li")].find(x=>x.dataset.tru===li.dataset.tru)?.querySelector("button")?.focus({preventScroll:true})});
 function renderGameBoards(){for(const k of Object.keys(GRES)){const el=$("#gb-"+k);if(!el)continue;
   const rows=players().map(u=>({u,o:sdOf(u)[today]?.[k]})).filter(x=>x.o).map(x=>({...x,...GRES[k](x.o)}));
   rows.sort((a,b)=>{for(let i=0;i<a.k.length;i++){if(b.k[i]!==a.k[i])return b.k[i]-a.k[i]}return 0});
   const mine=!!(sdOf(me)[today]||{})[k];
-  el.innerHTML=`<h3>Today's ${GNAME[k]} scores</h3>`+(rows.length?`<ol>${rows.map((x,i)=>`<li class="${x.u===me?"me":""}"><span class="rk">${String(i+1).padStart(2,"0")}</span><span class="nm2">${esc(nm(x.u))}</span><span class="sc2 ${x.ok?"ok":"bad"}">${esc(x.t)}</span></li>`).join("")}</ol>`:`<p class="wait">No one has finished it yet today.${mine?"":" Be the first."}</p>`)}}
+  const tp=k==="tr"&&mine;
+  el.innerHTML=`<h3>Today's ${GNAME[k]} scores</h3>`+(tp?`<p class="wait" style="margin:0 0 8px">Click a player to see their path.</p>`:"")+(rows.length?`<ol>${rows.map((x,i)=>{const op=tp&&trShown.has(x.u+"|"+today);return`<li class="${x.u===me?"me":""}${tp?" trx":""}"${tp?` data-tru="${esc(x.u)}"`:""}><span class="rk">${String(i+1).padStart(2,"0")}</span>${tp?`<button type="button" class="trxb" aria-expanded="${op}">${esc(nm(x.u))}</button>`:`<span class="nm2">${esc(nm(x.u))}</span>`}<span class="sc2 ${x.ok?"ok":"bad"}">${esc(x.t)}</span>${op?trPath(x.o):""}</li>`}).join("")}</ol>`:`<p class="wait">No one has finished it yet today.${mine?"":" Be the first."}</p>`)}}
 function renderTeam(){const G6=[["pr","RAID"],["cs","Cable Sort"],["oh","Overheat"],["tc","Tab Complete"],["pw","Password"],["bh","Bug Hunt"],["tr","Traceroute"],["pk","Packet Path"],["xw","Changelog"],...(LATENCY?[["ly","Latency"]]:[]),...(SHIFT_TEAM?[["px","Render Farm"]]:[]),["db","Ransomware"]];
   const rows=players().map(u=>{const r=sdOf(u)[today]||{},n=!!notes[u]?.d?.[today]?.w?.length,st=stats(u);
     const g=G6.map(([k,l])=>{const o=k==="db"?(rwDone(u,today)?{ok:true}:null):k==="ly"?(r.ly?.sent&&r.ly?.all?r.ly:null):k==="px"?(pxDone(r.px,today)?r.px:null):r[k];const ok=!o?null:k==="pr"||k==="cs"||k==="pw"||k==="bh"||k==="tr"?!!o.ok||(k==="pw"&&o.n>0):true;
