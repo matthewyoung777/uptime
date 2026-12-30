@@ -2006,13 +2006,13 @@ async function sbIdentity(){const recovering=/type=recovery/.test(location.hash)
   while(!session){await authModal({mode:legacy?"login":"signup",canSkip:false});({data:{session}}=await SB.auth.getSession())}
   ACCT=session.user;
   try{return await sbClaim()}catch(e){if(legacy)return legacy;throw e}}
-async function sbAccount(mode){const before=PLAYER?.id;const v=await authModal({mode:mode||"signup",canSkip:true,
-    title:{signup:"Save your progress"},sub:{signup:"Create an account to play on any device. Everything you've earned so far comes with you."}});
+async function sbAccount(mode,must){const before=PLAYER?.id;const v=await authModal({mode:mode||"signup",canSkip:!must,
+    title:{signup:"Save your progress"},sub:{signup:must?"Uptime now needs an account. Sign up to keep playing. Everything you've earned so far comes with you.":"Create an account to play on any device. Everything you've earned so far comes with you."}});
   if(v!=="ok")return;const{data:{session}}=await SB.auth.getSession();if(!session)return;ACCT=session.user;
   try{PLAYER=await sbClaim()}catch(e){return toast("Couldn't reach your account","Reload and try again.")}
   if(PLAYER.id!==before){location.reload();return}sbChip()}
 async function sbSignOut(){await SB.auth.signOut().catch(()=>{});try{localStorage.removeItem(PKEY);localStorage.removeItem(NUDGE)}catch(e){}location.reload()}
-function sbNudge(){flushNote();if(ACCT||!PLAYER?.token)return;if(ls.get(NUDGE)===today)return;ls.set(NUDGE,today);setTimeout(()=>sbAccount("signup"),900)}
+function sbNudge(){flushNote();if(ACCT||!PLAYER?.token)return;setTimeout(()=>sbAccount("signup",true),0)}   /* old device players must sign up: every load, no Later button */
 async function sbInit(){if(!window.supabase||!window.supabase.createClient)return null;
   SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"uptime_auth"}});
   PLAYER=await sbIdentity();
